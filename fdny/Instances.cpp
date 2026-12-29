@@ -122,11 +122,11 @@ void LightInstance::SetLight(const Color& color, float radius, bool shown)
 
 LightInstance::LightInstance(ROCRender* render, float radius, Light* owner, Color color, int id) : SceneObject(id)
 {
-    light = 0;
-    shown = false;
     this->render = render;
     this->radius = radius;
     this->color = color;
+    light = 0;
+    shown = false;
     this->owner = owner;
     render->AddCreated(this);
 }
@@ -361,7 +361,7 @@ void ActorInstance::Create()
     if (actor) {
         if (!onScreen) {
             priority = 0;
-            geWorld_AddActor(render->GetWorld(), actor, 0x400, -1);
+            geWorld_AddActor(render->GetWorld(), actor, GE_ACTOR_RENDER_NORMAL, -1);
         } else {
             geActor_RenderPrep(actor, render->GetWorld());
             priority = 9999;
@@ -392,7 +392,7 @@ void ActorInstance::Destroy()
 
 void ActorInstance::Draw()
 {
-    if (!onScreen || !owner->motionEnabled)
+    if (!onScreen || !owner->visible)
         return;
     if (framed) {
         int32 left = 320, top = 240, right = 640, bottom = 480;
@@ -400,7 +400,7 @@ void ActorInstance::Draw()
         screenViewport.MapVirtToReal(right, bottom);
         render->DrawDebugQuad(left, top, right, bottom);
     }
-    geActor_Render(actor, render->window->engine, render->GetWorld(), render->camera, 2);
+    geActor_Render(actor, render->window->engine, render->GetWorld(), render->camera, GE_RENDER_LAST);
 }
 
 void ActorInstance::SetMotionByName(String name)

@@ -82,6 +82,7 @@ int MixerControl::GetValue()
 {
     if (!works)
         return 0;
+    works = FALSE;
     MIXERCONTROLDETAILS details;
     MIXERCONTROLDETAILS_UNSIGNED value;
     details.cbStruct = sizeof(details);
@@ -90,7 +91,6 @@ int MixerControl::GetValue()
     details.cMultipleItems = 0;
     details.cbDetails = sizeof(value);
     details.paDetails = &value;
-    works = FALSE;
     error = mixerGetControlDetails((HMIXEROBJ)mixer, &details, MIXER_GETCONTROLDETAILSF_VALUE);
     if (error != MMSYSERR_NOERROR)
         return 0;
@@ -104,13 +104,13 @@ int MixerControl::SetValue(int number)
         return 0;
     MIXERCONTROLDETAILS details;
     MIXERCONTROLDETAILS_UNSIGNED value;
+    works = FALSE;
     details.cbStruct = sizeof(details);
     details.dwControlID = control;
     details.cChannels = items;
     details.cMultipleItems = 0;
     details.cbDetails = sizeof(value);
     details.paDetails = &value;
-    works = FALSE;
     error = mixerGetControlDetails((HMIXEROBJ)mixer, &details, MIXER_GETCONTROLDETAILSF_VALUE);
     if (error != MMSYSERR_NOERROR)
         return works;

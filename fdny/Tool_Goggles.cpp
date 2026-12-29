@@ -38,13 +38,13 @@ void Tool_Goggles::Tick()
     area.Top += 4;
     area.Right -= 4;
     area.Bottom -= 4;
-    float left = (startTime - gameClock.time + GOGGLES_TIME) * (1.0 / GOGGLES_TIME);
+    float left = (float)(startTime - gameClock.time + GOGGLES_TIME) * (1.0 / GOGGLES_TIME);
     if (left < 0.0f || left > 1.0f)
         return;
     for (int i = 0; i < shownMarkers; i++) {
         GogglesMarker* marker = markers[i];
         float nearness = 1.0f - GetFraction(marker->distance, 100.0f, GOGGLES_RANGE);
-        Vec3 onScreen = game->render->WorldToScreen(marker->entity->GetTransform()->position);
+        Vec3 onScreen = game->GetRender()->WorldToScreen(marker->entity->GetTransform()->position);
         int32 x = onScreen.X;
         int32 y = onScreen.Y;
         screenViewport.MapRealToVirtX(x);
@@ -122,13 +122,13 @@ void Tool_Goggles::OnActionPress()
             continue;
         while (markers.Count() <= shownMarkers) {
             GogglesMarker* added = new GogglesMarker;
-            game->render->AddRenderable(&added->sprite, false);
+            game->GetRender()->AddRenderable(&added->sprite, false);
             markers.AddOrReuse(added);
         }
         GogglesMarker* marker = markers[shownMarkers];
+        marker->sprite.animates = true;
         marker->sprite.SetParticleDef(entity->layer == LAYER_VICTIM ? &victimCurve : &fireCurve, false);
         marker->entity = entity;
-        marker->sprite.animates = true;
         marker->distance = (float)sqrt(distance);
         marker->sprite.animation->PlayFrom(0);
         marker->sprite.animation->slowness = 5.0f;

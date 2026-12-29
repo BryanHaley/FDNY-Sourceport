@@ -15,10 +15,10 @@ enum { MSG_HEAT = 30001 };
 
 // The fires in the world file, and the fires the game makes
 struct FireSpawn {
-    int unused;
+    int spawnMessage;
     char* name;
     geWorld_Model* model; // gives place and size
-    int unused2;
+    int fireType; // is not used
     float width;
     float height;
     float douseTime; // seconds
@@ -76,7 +76,7 @@ public:
 };
 
 // Three flames, and what burns on the ground
-enum { FIRE_RENDER_FLAGS = 0x80 | GE_RENDER_NO_FOG };
+enum { FIRE_RENDER_FLAGS = GE_RENDER_ADD | GE_RENDER_DO_NOT_OCCLUDE_OTHERS };
 enum { FLAMES = 3, FIRE_GROUND = 3, FIRE_PARTS };
 
 // What can be seen of a fire: three crossed flames, the burning ground and smoke
@@ -160,10 +160,10 @@ public:
 
     void Douse(Vec3 position, float amount, bool mayGoOut);
     void MoveOnPath();
-    void SpawnFire(FireSpawn* fire)
+    __forceinline void SpawnFire(FireSpawn* fire)
     {
         EntityCreateStruct* spawn = new EntityCreateStruct;
-        EntClassRegistrar* type = game->classes->Find(ClassKey("RCS_FireRescue", 100));
+        EntClassRegistrar* type = game->GetClasses()->Find(ClassKey("RCS_FireRescue", 100));
         spawn->SetOwner(type);
         spawn->id = 0;
         spawn->SetUserData(fire);

@@ -36,10 +36,6 @@ DouseHoseEnt::DouseHoseEnt(EntityCreateStruct* spawn) : Entity(spawn)
     WantTouch(LAYER_WINDOW_FIRE);
 }
 
-DouseHoseEnt::~DouseHoseEnt()
-{
-}
-
 Entity* DouseHoseEnt_Class::Create(EntityCreateStruct* spawn)
 {
     DouseHoseEnt* entity = new DouseHoseEnt(spawn);

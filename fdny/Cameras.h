@@ -69,26 +69,20 @@ FogState operator*(const FogState& a, float scale);
 // An entity that one looks through
 class CamEntity : public Entity, public EntityCam {
 public:
-    CamEntity(EntityCreateStruct* spawn) : Entity(spawn), EntityCam(game->render)
-    {
-        bounds.radius = 1.0f;
-        oldPosition = position;
-    }
-    ~CamEntity() {}
+    __forceinline CamEntity(EntityCreateStruct* spawn) : Entity(spawn), EntityCam(game->GetRender()) {}
+    ~CamEntity();
 
     Xform* GetTransform() { return this; }
-    void OnCollide(Contact* contact) { position = oldPosition; }
 
     void UpdateCamera() { EntityCam::Update(); }
-
-    Bounds bounds;
-    Vec3 oldPosition;
 };
 
 // A camera with fog, that explosions shake
 class WorldCamera : public CamEntity {
 public:
     WorldCamera(EntityCreateStruct* spawn);
+
+    void OnCollide(Contact* contact) { position = oldPosition; }
 
     void Shake(float strength, float duration);
     void UpdateShake();
@@ -98,6 +92,8 @@ public:
     void UpdateFog();
     bool HasFog() { return fogReached ? fogEnabled : true; }
 
+    Bounds bounds;
+    Vec3 oldPosition;
     unsigned int nextShake;
     int shakeStart;
     float shakeDuration; // seconds

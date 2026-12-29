@@ -53,7 +53,7 @@ public:
     int bitmap;
     float depth;
     bool animates;
-    bool noFog;
+    bool additive;
     bool pixelAligned; // one point of the bitmap is one pixel
     Vec3 tint;
     bool alphaSet;

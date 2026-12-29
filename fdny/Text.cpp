@@ -2,6 +2,10 @@
 #include "RichTextLabel.h"
 #include "TextTools.h"
 
+char numberText[64];
+SharedText::Rep SharedText::empty;
+bool SharedText::emptyReady;
+
 // Characters that C writes with a backslash
 struct EscapedCharacter {
     const char* name;
@@ -27,16 +31,19 @@ bool IsPathSeparator(char c)
     return c == '\\' || c == '/';
 }
 
+static char vowels[] = "aeiouAEIOU";
+
 bool IsVowel(char c, bool withY)
 {
-    const char* vowel = "aeiouAEIOU";
+    const char* vowel = vowels;
     while (*vowel) {
-        if (c == *vowel++)
+        if (c == *vowel)
             return true;
+        vowel++;
     }
-    if (withY)
-        return c == 'y' || c == 'Y';
-    return false;
+    if (!withY)
+        return false;
+    return c == 'y' || c == 'Y';
 }
 
 bool CharsEqualIgnoreCase(char a, char b)
@@ -157,20 +164,6 @@ String& String::Format(const char* format, ...)
     return *this;
 }
 
-void String::Replace(const String& what, const String& with, bool matchCase)
-{
-    int at = Find(what.Text(), 0, matchCase);
-    while (at >= 0) {
-        String before = SplitOffLeft(at);
-        EraseFront(what.Length());
-        String rest = *this;
-        *this = before + with;
-        at = Length();
-        *this += rest;
-        at = Find(what.Text(), at, matchCase);
-    }
-}
-
 // Turns \n and its like into the characters they stand for
 void UnescapeCEscapes(String& text)
 {
@@ -211,56 +204,7 @@ char ScrambleChar(char c, const String& text, int at)
     return c;
 }
 
-void String::ReadLine(std::istream& stream)
+String String::operator+(int value) const
 {
-    char part[1024];
-    Release();
-    while (true) {
-        stream.getline(part, sizeof(part), '\n');
-        *this += part;
-        if (!stream.fail() || stream.eof())
-            break;
-        // The line is longer than part
-        stream.clear();
-    }
-}
-
-void String::ReadLine(istream& stream)
-{
-    char part[1024];
-    Release();
-    while (true) {
-        stream.getline(part, sizeof(part));
-        *this += part;
-        if (!stream.fail() || stream.eof())
-            break;
-        stream.clear();
-    }
-}
-
-String& String::CollapseWhitespace()
-{
-    bool started = false, space = false, newLine = false;
-    char *from = Edit(), *to = from;
-    for (; *from; from++) {
-        if (*from == ' ' || *from == '\t')
-            space = true;
-        else if (*from == '\n')
-            newLine = true;
-        else {
-            if (started) {
-                if (newLine)
-                    *to++ = '\n';
-                else if (space)
-                    *to++ = ' ';
-            }
-            *to++ = *from;
-            started = true;
-            space = false;
-            newLine = false;
-        }
-    }
-    *to = 0;
-    EndEdit();
-    return *this;
+    return String(*this) += value;
 }

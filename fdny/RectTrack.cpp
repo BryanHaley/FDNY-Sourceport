@@ -5,26 +5,26 @@
 // Between two keys it changes evenly; after the last key it stays
 Rect RectTrack::EvalRect(float time)
 {
-    const SArray<float>& at = times;
-    const SArray<Rect>& places = areas;
     int next;
-    for (next = 0; next < at.Count() - 1; next++) {
-        if (at[next] > time)
+    for (next = 0; next < times.Count() - 1; next++) {
+        if (times[next] > time)
             break;
     }
-    int last = max(next - 1, 0);
-    float part = (time - at[last]) / (at[next] - at[last]);
+    int last = next - 1;
+    if (last < 0)
+        last = 0;
+    float part = (time - times[last]) / (times[next] - times[last]);
     if (part > 1.0f) {
-        if (next == at.Count() - 1)
-            return places.Last();
+        if (next == times.Count() - 1)
+            return areas.Last();
         part = 1.0f;
     }
     float rest = 1.0f - part;
     Rect result;
-    result.Left = places[last].Left * rest + places[next].Left * part + 0.5;
-    result.Right = places[last].Right * rest + places[next].Right * part + 0.5;
-    result.Top = places[last].Top * rest + places[next].Top * part + 0.5;
-    result.Bottom = places[last].Bottom * rest + places[next].Bottom * part + 0.5;
+    result.Left = areas[last].Left * rest + areas[next].Left * part + 0.5;
+    result.Top = areas[last].Top * rest + areas[next].Top * part + 0.5;
+    result.Right = areas[last].Right * rest + areas[next].Right * part + 0.5;
+    result.Bottom = areas[last].Bottom * rest + areas[next].Bottom * part + 0.5;
     return result;
 }
 

@@ -51,3 +51,7 @@ EntityCreateStruct::EntityCreateStruct()
 {
     userData = NULL;
 }
+
+EntityCreateStruct::~EntityCreateStruct()
+{
+}

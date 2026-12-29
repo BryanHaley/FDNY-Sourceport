@@ -10,7 +10,7 @@ void VictimInstance::PlaySound()
 
 void VictimInstance::Beckon()
 {
-    unsigned int now = gameTimeMs;
+    unsigned int now = gameClock.time;
     if (now < nextBeckon)
         return;
     nextBeckon = now + RandomInRange(type->minBeckonDelay, type->maxBeckonDelay) * 1000.0f;

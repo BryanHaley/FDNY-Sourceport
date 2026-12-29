@@ -3,6 +3,9 @@
 
 #define SOURCE_FILE "script\\scriptfuncinfo.cpp"
 
+NameTree<ScriptFuncInfo>* scriptFuncInfoMap;
+ScriptHelp scriptHelp;
+
 SArray<String> SplitText(const String& text, const String& between, bool trim);
 
 String ScriptHelp::GetSignature(const char* name)

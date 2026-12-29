@@ -1,0 +1,285 @@
+--- a/src/fdnytas.hpp
++++ b/src/fdnytas.hpp
+@@ -183,6 +183,7 @@
+ 	uintptr_t Moved(uintptr_t old, const char* what); // exe: a second copy to patch, or 0 (logs why it can't)
+ 	uintptr_t MovedRva(HMODULE m, uintptr_t rva, const char* what); // the same for a DLL
+ 	uintptr_t At(uintptr_t old);                      // exe code or data: where it is now (the original if unmapped)
++	uintptr_t Kept(uintptr_t old);                    // exe: the original copy, or 0 when the map says it is replaced
+ 	bool Live(uintptr_t at, size_t n = 1);            // code is there to patch (always true without a map)
+ }
+ 
+--- a/src/game.cpp
++++ b/src/game.cpp
+@@ -311,7 +311,7 @@
+ 		return;
+ 	s_injecting = true;
+ 	for (auto& m : s_in.messages)
+-		o_WndProc[0](s_hwnd, m.msg, m.wp, m.lp); // the copy the window class points at
++		o_WndProc[o_WndProc[0] ? 0 : 1](s_hwnd, m.msg, m.wp, m.lp); // the copy the window class points at
+ 	s_injecting = false;
+ }
+ 
+@@ -375,6 +375,8 @@
+ 
+ HWND WINAPI h_GetForegroundWindow()
+ {
++	if (GetEnvironmentVariableA("FDNYTAS_NOPRESENT", nullptr, 0))
++		return s_hwnd ? s_hwnd : GetForegroundWindow();
+ 	// Keep the game convinced it has focus during a session.
+ 	if (s_mode != Mode::NONE && s_hwnd)
+ 		return s_hwnd;
+@@ -387,9 +389,33 @@
+ // flip comes after the game is done with the frame, so the game cannot depend on it.
+ using ShowBackBuffer_t = int(__cdecl*)();
+ ShowBackBuffer_t o_ShowBackBuffer[2]; // the retail copy, a rebuilt D3DDrv's new one
++
++// FDNYTAS_SHOTS="100,200,...": saves the finished picture of those frames as tas\shot_<frame>.bmp,
++// to compare what two builds of the game draw.
++void* s_engine;
++void TakeShot()
++{
++	static const std::string frames = [] {
++		char list[8192];
++		DWORD n = GetEnvironmentVariableA("FDNYTAS_SHOTS", list, sizeof(list));
++		return n && n < sizeof(list) ? "," + std::string(list, n) + "," : std::string();
++	}();
++	static const auto shot = reinterpret_cast<int(__cdecl*)(void*, const char*)>(GetProcAddress(GetModuleHandleA("Genesis.dll"), "geEngine_ScreenShot"));
++	if (s_mode == Mode::NONE || frames.empty() || !shot || !s_engine || frames.find("," + std::to_string(s_frame) + ",") == std::string::npos)
++		return;
++	char name[64];
++	snprintf(name, sizeof(name), "tas\\shot_%05u.bmp", s_frame);
++	if (!shot(s_engine, name))
++		Log("No picture of frame %u", s_frame);
++}
++
+ template<int C>
+ int __cdecl h_ShowBackBuffer()
+ {
++	TakeShot();
++	static const bool hidden = GetEnvironmentVariableA("FDNYTAS_NOPRESENT", nullptr, 0) != 0;
++	if (s_mode != Mode::NONE && s_fastForward && hidden)
++		return 1;
+ 	if (s_mode != Mode::NONE && s_fastForward) {
+ 		LARGE_INTEGER now;
+ 		QueryPerformanceCounter(&now);
+@@ -417,7 +443,7 @@
+ 		int hooked = 0;
+ 		for (int c = 0; c < 2; ++c) {
+ 			auto at = reinterpret_cast<uint8_t*>(copies[c]);
+-			if (!at || !reloc::Live(copies[c], 0x2e) || memcmp(at + 0x29, sig, sizeof(sig)))
++			if (!at || !reloc::Live(copies[c], 0x2e) || (!c && memcmp(at + 0x29, sig, sizeof(sig))))
+ 				continue;
+ 			if (MH_CreateHook(at, c ? (void*)h_ShowBackBuffer<1> : (void*)h_ShowBackBuffer<0>, (void**)&o_ShowBackBuffer[c]) == MH_OK
+ 					&& MH_EnableHook(at) == MH_OK) {
+@@ -433,7 +459,8 @@
+ 		p_Printf = reinterpret_cast<Printf_t>(GetProcAddress(genesis, "geEngine_Printf"));
+ 		if (endFrame && p_Printf) {
+ 			MH_CreateHook(endFrame, (void*)+[](void* engine) -> int {
+-				if (g_cfg.overlay && p_Printf) {
++				s_engine = engine;
++				if (g_cfg.overlay && p_Printf && !GetEnvironmentVariableA("FDNYTAS_SHOTS", nullptr, 0)) {
+ 					int y = 2;
+ 					if (s_mode != Mode::NONE) {
+ 						p_Printf(engine, 2, y, "%s", StatusLine().c_str());
+@@ -491,7 +518,7 @@
+ 	ok = MH_CreateHook(r, (void*)h_RtlReAllocateHeap, (void**)&o_RtlReAllocateHeap) == MH_OK && MH_EnableHook(r) == MH_OK && ok;
+ 	// The exe's malloc, in each copy that is there (reloc.cpp); at least one must hook.
+ 	bool any = false, all = true;
+-	uintptr_t copies[2] = {addr::CRT_malloc, reloc::Moved(addr::CRT_malloc, "CRT_malloc")};
++	uintptr_t copies[2] = {reloc::Kept(addr::CRT_malloc), reloc::Moved(addr::CRT_malloc, "CRT_malloc")};
+ 	for (int c = 0; c < 2; ++c) {
+ 		if (!copies[c] || !reloc::Live(copies[c], 5))
+ 			continue;
+@@ -759,6 +786,37 @@
+ 	return hr;
+ }
+ 
++// Tries on a desktop nobody uses (FDNYTAS_NOPRESENT): devices that can't be had there read as idle.
++bool Unseen() { static const bool u = GetEnvironmentVariableA("FDNYTAS_NOPRESENT", nullptr, 0) != 0; return u; }
++HRESULT(__stdcall* o_Acquire)(void*);
++HRESULT(__stdcall* o_DeviceState)(void*, DWORD, void*);
++HRESULT(__stdcall* o_CoopLevel)(void*, HWND, DWORD);
++HRESULT __stdcall h_Acquire(void* d) { o_Acquire(d); return S_OK; }
++HRESULT __stdcall h_DeviceState(void* d, DWORD n, void* p)
++{
++	if (FAILED(o_DeviceState(d, n, p)))
++		memset(p, 0, n);
++	return S_OK;
++}
++HRESULT __stdcall h_CoopLevel(void* d, HWND w, DWORD f) { o_CoopLevel(d, w, f); return S_OK; }
++signed char(__stdcall* o_SoundInit)(int, int, unsigned);
++signed char __stdcall h_SoundInit(int rate, int channels, unsigned flags)
++{
++	if (auto r = o_SoundInit(rate, channels, flags))
++		return r;
++	// No sound card for a desktop nobody uses: FMOD's silent output.
++	auto set = reinterpret_cast<signed char(__stdcall*)(int)>(GetProcAddress(GetModuleHandleA("fmod.dll"), "_FSOUND_SetOutput@4"));
++	Log("sound: silent output");
++	if (set)
++		set(0);
++	return o_SoundInit(rate, channels, flags);
++}
++int WINAPI h_MessageBoxA(HWND, LPCSTR text, LPCSTR title, UINT)
++{
++	Log("MESSAGE %s: %s", title ? title : "", text ? text : "");
++	return IDOK;
++}
++
+ HRESULT __stdcall h_CreateDevice(void* self, const GUID& guid, void** out, void* outer)
+ {
+ 	HRESULT hr = o_CreateDevice(self, guid, out, outer);
+@@ -767,6 +825,11 @@
+ 		s_keyboardDevice = *out;
+ 	if (SUCCEEDED(hr) && out && *out && !o_GetDeviceData) {
+ 		void** vt = *reinterpret_cast<void***>(*out);
++		if (Unseen()) {
++			MH_CreateHook(vt[7], (void*)h_Acquire, (void**)&o_Acquire); MH_EnableHook(vt[7]);
++			MH_CreateHook(vt[9], (void*)h_DeviceState, (void**)&o_DeviceState); MH_EnableHook(vt[9]);
++			MH_CreateHook(vt[13], (void*)h_CoopLevel, (void**)&o_CoopLevel); MH_EnableHook(vt[13]);
++		}
+ 		if (MH_CreateHook(vt[10], (void*)h_GetDeviceData, (void**)&o_GetDeviceData) == MH_OK) {
+ 			MH_EnableHook(vt[10]);
+ 			Log("DirectInput GetDeviceData hooked (%p)", vt[10]);
+@@ -806,6 +869,11 @@
+ 	HWND wnd = o_CreateWindowExA(ex, cls, name, style, x, y, w, h, parent, menu, inst, param);
+ 	if (topLevel && !s_gameWindow) {
+ 		s_gameWindow = wnd;
++		if (GetEnvironmentVariableA("FDNYTAS_NOPRESENT", nullptr, 0)) {
++			PostMessageA(wnd, WM_ACTIVATEAPP, TRUE, 0);
++			PostMessageA(wnd, WM_ACTIVATE, WA_ACTIVE, 0);
++			PostMessageA(wnd, WM_SETFOCUS, 0, 0);
++		}
+ 		Log("Game window created %p (%s)", wnd, g_cfg.windowed ? "windowed 1024x768" : "as the game asked");
+ 	}
+ 	return wnd;
+@@ -854,7 +922,7 @@
+ 		uintptr_t at[2];
+ 		bool ok = true;
+ 		for (int i = 0; i < 2; ++i) {
+-			at[i] = copy ? reloc::Moved(sites[i].at, "the default video mode token") : sites[i].at;
++			at[i] = copy ? reloc::Moved(sites[i].at, "the default video mode token") : reloc::Kept(sites[i].at);
+ 			auto b = reinterpret_cast<uint8_t*>(at[i]);
+ 			if (!at[i] || !reloc::Live(at[i], 8))
+ 				ok = false;
+@@ -938,7 +1006,7 @@
+ template<typename T>
+ void HookBoth(uintptr_t at, T d0, T d1, T* orig, const char* name)
+ {
+-	if (reloc::Live(at, 5))
++	if (reloc::Live(reloc::Kept(at), 5))
+ 		Hook(at, d0, &orig[0], name);
+ 	else
+ 		Log("hook %-24s %08X: not there in this exe (blank or missing), skipped", name, (unsigned)at);
+@@ -1031,7 +1099,7 @@
+ 	HOOK_BOTH(addr::GameControls_WasPressed, Control_t, h_WasPressed, o_WasPressed, "GameControls_WasPressed");
+ 	HOOK_BOTH(addr::GameControls_WasReleased, Control_t, h_WasReleased, o_WasReleased, "GameControls_WasReleased");
+ 	HOOK_BOTH(addr::GameControls_GetAxis, Axis_t, h_GetAxis, o_GetAxis, "GameControls_GetAxis");
+-	RedirectCall(addr::SoundPlay_RandCall, addr::MT_GenFloat01, (void*)AudioRandFloat, "Sound RNG call");
++	RedirectCall(reloc::Kept(addr::SoundPlay_RandCall), addr::MT_GenFloat01, (void*)AudioRandFloat, "Sound RNG call");
+ 	if (auto moved = reloc::Moved(addr::SoundPlay_RandCall, "Sound RNG call"))
+ 		RedirectCall(moved, addr::MT_GenFloat01, (void*)AudioRandFloat, "Sound RNG call");
+ 	if (g_cfg.skipIntro) {
+@@ -1040,6 +1108,16 @@
+ 		*reinterpret_cast<uint8_t*>(reloc::At(addr::MoviesDisabled)) = 1;
+ 		Log("Intro movies skipped");
+ 	}
++	if (Unseen())
++		if (!PatchIAT(GetModuleHandleA(nullptr), "fmod.dll", "_FSOUND_Init@12", (void*)h_SoundInit, (void**)&o_SoundInit)) {
++			// A build that loads FMOD when it needs it
++			auto fmod = LoadLibraryA("fmod.dll");
++			if (auto init = fmod ? GetProcAddress(fmod, "_FSOUND_Init@12") : nullptr)
++				if (MH_CreateHook((void*)init, (void*)h_SoundInit, (void**)&o_SoundInit) == MH_OK)
++					MH_EnableHook((void*)init);
++		}
++	if (Unseen())
++		PatchIAT(GetModuleHandleA(nullptr), "USER32.dll", "MessageBoxA", (void*)h_MessageBoxA, nullptr);
+ 	if (g_cfg.windowed) {
+ 		// CreateWindowExA is called by the exe; SetWindowPos by Drivers\D3DDrv.dll, which is
+ 		// loaded later, so hook the API itself.
+--- a/src/reloc.cpp
++++ b/src/reloc.cpp
+@@ -41,6 +41,7 @@
+ 
+ static std::map<std::string, ModuleMap> s_maps; // lower-case module file name ("" = the exe)
+ static size_t s_count;
++static bool s_replaced;                      // the exe has no original copy: a line "replaced" in its map
+ static const ModuleMap* s_exe;               // fast path for the exe
+ 
+ static std::string Lower(std::string s)
+@@ -83,6 +84,10 @@
+ 		auto first = line.find_first_not_of(" \t\r");
+ 		if (first == std::string::npos || line[first] == '#')
+ 			continue;
++		if (line.compare(first, 8, "replaced") == 0) {
++			s_replaced = true;
++			continue;
++		}
+ 		if (line[first] == '[') {
+ 			auto close = line.find(']', first);
+ 			if (close == std::string::npos) {
+@@ -221,7 +226,7 @@
+ 		Log("can't patch %s at %08X: no relocated site (compiled from C, or not in the map)", what, (unsigned)old);
+ 		return 0;
+ 	}
+-	return r == old ? 0 : r;
++	return r == old && !s_replaced ? 0 : r;
+ }
+ 
+ uintptr_t MovedRva(HMODULE m, uintptr_t rva, const char* what)
+@@ -244,8 +249,12 @@
+ 	return r ? r : old;
+ }
+ 
++uintptr_t Kept(uintptr_t old) { return s_exe && s_replaced ? 0 : old; }
++
+ bool Live(uintptr_t at, size_t n)
+ {
++	if (!at)
++		return false;
+ 	if (s_maps.empty())
+ 		return true; // the retail game: as before
+ 	MEMORY_BASIC_INFORMATION mbi;
+--- a/src/siminput.cpp
++++ b/src/siminput.cpp
+@@ -11,6 +11,8 @@
+ //   wm|wld|wlu <x> <y>    post WM_MOUSEMOVE / WM_LBUTTONDOWN / WM_LBUTTONUP
+ //   cursor <x> <y>        move the menu cursor to (x, y) over the next frames
+ //                         (closed loop on the game's cursor, like a hand would)
++//   wk <vk>               post WM_KEYDOWN / WM_KEYUP for a virtual key
++//   wc <char>             post WM_CHAR
+ //   end                   stop recording and save (then exit with FDNYTAS_EXIT=1)
+ #include "fdnytas.hpp"
+ #include <fstream>
+@@ -75,6 +77,12 @@
+ 		else if (e.op == "bu") s_mouse.push_back({(DWORD)(12 + e.a), 0});
+ 		else if (e.op == "cursor") { s_cursor = true; s_cx = e.a; s_cy = e.b; }
+ 		else if (e.op == "end") s_end = true;
++		else if (e.op == "wk" || e.op == "wc") {
++			if (HWND w = game::Window()) {
++				if (e.op == "wc") PostMessageA(w, WM_CHAR, e.a, 1);
++				else { PostMessageA(w, WM_KEYDOWN, e.a, 1); PostMessageA(w, WM_KEYUP, e.a, 0xC0000001); }
++			}
++		}
+ 		// Window mouse messages, as a real mouse also sends them: wm x y (move),
+ 		// wld/wlu x y (left button down/up).
+ 		else if (e.op == "wm" || e.op == "wld" || e.op == "wlu") {
+--- a/src/speedrun.cpp
++++ b/src/speedrun.cpp
+@@ -25,7 +25,7 @@
+ // The site in the original copy, then in the moved exe's new copy (reloc.cpp), if any.
+ static int Sites(uintptr_t old, const char* what, uintptr_t out[2])
+ {
+-	out[0] = old;
++	out[0] = reloc::Kept(old);
+ 	out[1] = reloc::Moved(old, what);
+ 	return out[1] ? 2 : 1;
+ }
+@@ -68,7 +68,7 @@
+ bool SetRescueBot(bool enabled)
+ {
+ 	// Each copy that is there (reloc.cpp): the original, and a rebuilt exe's new one.
+-	bool any = SetRescueBotAt(TryStartRescue, RescueBotCtorEnable, enabled);
++	bool any = SetRescueBotAt(reloc::Kept(TryStartRescue), reloc::Kept(RescueBotCtorEnable), enabled);
+ 	auto start = reloc::Moved(TryStartRescue, "rescuebot TryStartRescue");
+ 	auto imm = reloc::Moved(RescueBotCtorEnable, "rescuebot constructor byte");
+ 	if (start && imm)

@@ -9,7 +9,7 @@ void HoseHud::Bind(int mode, Hotspot* hotspot)
 {
     int i;
     if (mode == HOSE_HUD_HOTSPOT) {
-        boundTime = gameTimeMs;
+        boundTime = gameClock.time;
         this->hotspot = hotspot;
         for (i = 0; i < hotspot->fires.Count(); i++) {
             if (i >= marks.Count()) {
@@ -44,7 +44,7 @@ void HoseHud::Update()
         if (hotspot) {
             // The marks show up over the fires. After a second they fly to the lower left of the screen.
             int top = BAR_BOTTOM - hotspot->fires.Count() * MARK_STEP;
-            double seconds = (gameTimeMs - boundTime) * 0.001;
+            float seconds = (gameClock.time - boundTime) * 0.001;
             float part;
             if (seconds < 1.0f) {
                 part = 0.0f;
@@ -86,7 +86,7 @@ void HoseHud::UpdateWarnTimer(float time)
         player->chatter.Play("RC_HoseTimeWarn", true);
 }
 
-HoseHud::HoseHud()
+HoseHud::HoseHud() : marks(DeletePointer<Sprite>)
 {
     gaugeX = 0;
     gaugeY = 0;

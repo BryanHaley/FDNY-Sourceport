@@ -9,7 +9,7 @@ void ViewRhythm::ApplyLandingImpact(Vec3& offset)
 {
     if (!landing)
         return;
-    landingAngle += frameDelta / landingLength;
+    landingAngle += gameClock.delta / landingLength;
     float drop = sin(landingAngle) * landingSize;
     if (drop < 0.0f)
         drop *= 0.25;
@@ -93,13 +93,14 @@ void ViewRhythm::UpdateSwayOffset(Vec3& offset, int kind)
 {
     if (this->kind != kind) {
         // First let the old sway come to rest
-        bool restX = StepAngleTowardCardinal(angle.X, frameDelta * channels[kind].turnSpeed, channels[this->kind].waveX);
-        bool restY = StepAngleTowardCardinal(angle.Y, frameDelta * channels[kind].turnSpeed, channels[this->kind].waveY);
-        if (restX & restY)
+        bool atRest = true;
+        atRest &= StepAngleTowardCardinal(angle.X, gameClock.delta * channels[kind].turnSpeed, channels[this->kind].waveX);
+        atRest &= StepAngleTowardCardinal(angle.Y, gameClock.delta * channels[kind].turnSpeed, channels[this->kind].waveY);
+        if (atRest)
             this->kind = kind;
     } else {
-        angle.X += frameDelta * channels[this->kind].speed.X;
-        angle.Y += frameDelta * channels[this->kind].speed.Y;
+        angle.X += gameClock.delta * channels[this->kind].speed.X;
+        angle.Y += gameClock.delta * channels[this->kind].speed.Y;
     }
     switch (channels[this->kind].waveX) {
     case WAVE_COS:
@@ -137,7 +138,7 @@ void ViewRhythm::UpdateSwayOffset(Vec3& offset, int kind)
 
 bool ViewRhythm::GetPastPosition(Vec3& position, float age)
 {
-    RhythmKey* key = track.Sample((unsigned int)(gameTimeMs - age * 1000.0f));
+    RhythmKey* key = track.Sample((unsigned int)(gameClock.time - age * 1000.0f));
     if (!key)
         return false;
     position = key->place;

@@ -5,9 +5,9 @@ const int RANDOM_SIZE = 624;
 const int RANDOM_SHIFT = 397;
 const unsigned int RANDOM_MAGIC = 0x9908b0df;
 
-extern unsigned int randomState[RANDOM_SIZE + 1];
-extern unsigned int* nextRandom;
-extern int randomLeft;
+unsigned int randomState[RANDOM_SIZE + 1];
+unsigned int* nextRandom;
+int randomLeft = -1;
 
 #define TOP_BIT(a) ((a) & 0x80000000)
 #define LOW_BITS(a) ((a) & 0x7fffffff)

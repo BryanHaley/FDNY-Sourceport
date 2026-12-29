@@ -5,7 +5,6 @@
 class WalkerEnt : public PhysicsEntity {
 public:
     WalkerEnt(EntityCreateStruct* spawn);
-    ~WalkerEnt() {}
 
     void PushOutOfPlane(Contact* contact);
     void Move() {}

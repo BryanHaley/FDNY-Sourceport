@@ -31,9 +31,9 @@ void Tool_Hose::SetState(int state)
         return;
     this->state = state;
     if ((before == HOSE_NONE || before == HOSE_ON_FLOOR) && (state == HOSE_CARRIED || state == HOSE_IN_HAND))
-        game->player->hud.OnEvent(6, 4);
+        game->GetPlayer()->hud.OnEvent(6, 4);
     else
-        game->player->hud.OnEvent(5, 0);
+        game->GetPlayer()->hud.OnEvent(5, 0);
 }
 
 bool Tool_Hose::GetPull(Vec3& direction)
@@ -59,19 +59,19 @@ void Tool_Hose::SetActive(bool active)
 
 void Tool_Hose::Tick()
 {
-    isNear = rope.FindNodeNear(game->player->GetTransform()->position, 216.0f, &nearPlace);
+    isNear = rope.FindNodeNear(game->GetPlayer()->GetTransform()->position, 216.0f, &nearPlace);
     if (isNear)
         nearPlace.Y += 40.0f;
 }
 
 int Tool_Hose::GetUseTarget(RegionRef& region)
 {
-    return game->player->CanTakeHose(this, region);
+    return game->GetPlayer()->CanTakeHose(this, region);
 }
 
 void Tool_Hose::OnUsed(int action)
 {
-    game->player->TakeHose(this, action);
+    game->GetPlayer()->TakeHose(this, action);
 }
 
 Tool_Hose::Tool_Hose()
@@ -104,8 +104,8 @@ void Tool_Hose::Init(PlayerRescueEnt* player)
     mistCurve.AddKey(2, 0.85f, 1.0f, 0.075f, Vec3(0.75f, 0.75f, 1.0f));
     mistCurve.AddKey(2, 0.0f, 0.0f, 0.25f, Vec3(1.0f, 1.0f, 1.0f));
     mistCurve.flags |= ANIM_STOP_AT_END;
-    spray.SetRenderManager(game->render, &sprayCurve, true);
-    mist.SetRenderManager(game->render, &mistCurve, true);
+    spray.SetRenderManager(game->GetRender(), &sprayCurve, true);
+    mist.SetRenderManager(game->GetRender(), &mistCurve, true);
     spray.limit = 10;
     mist.limit = 20;
     spray.minCount = 1;
@@ -119,7 +119,7 @@ void Tool_Hose::Init(PlayerRescueEnt* player)
     spray.minScale = 0.8f;
     spray.maxScale = 1.2f;
     spray.scale = 0.75f;
-    spray.renderFlags = GE_RENDER_NO_FOG | GE_RENDER_CLAMP_UV;
+    spray.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS | GE_RENDER_DO_NOT_OCCLUDE_SELF;
     spray.accel.Set(0.0f, -20.0f, 0.0f);
     mist.minCount = 1;
     mist.maxCount = 4;
@@ -132,13 +132,13 @@ void Tool_Hose::Init(PlayerRescueEnt* player)
     mist.minScale = 0.8f;
     mist.maxScale = 1.2f;
     mist.scale = 0.5f;
-    mist.renderFlags = GE_RENDER_NO_FOG | GE_RENDER_CLAMP_UV;
-    mist.accel.Set(0.0f, -20.0f, 0.0f);
+    mist.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS | GE_RENDER_DO_NOT_OCCLUDE_SELF;
+    mist.accel.Set(0.0f, -75.0f, 0.0f);
 
     steamCurve.AddKey(14, 2.0f, 0.75f, 3.0f, Vec3(1.0f, 1.0f, 1.0f));
     steamCurve.AddKey(14, 0.0f, 0.0f, 5.0f, Vec3(1.0f, 1.0f, 1.0f));
     steamCurve.flags |= ANIM_STOP_AT_END;
-    steam.SetRenderManager(game->render, &steamCurve, true);
+    steam.SetRenderManager(game->GetRender(), &steamCurve, true);
     steam.limit = 10;
     nextSteam = 0;
 
@@ -152,7 +152,6 @@ void Tool_Hose::Init(PlayerRescueEnt* player)
 
 Tool_Hose::~Tool_Hose()
 {
-    UseTarget::Unregister();
 }
 
 void Tool_Hose::DouseFires()
@@ -179,12 +178,13 @@ void Tool_Hose::DouseFires()
                 cloud->GetAccelRef().Set(0.0f, 0.0f, 0.0f);
                 cloud->GetVelocityRef().Set(
                     RandomInRange(-50.0f, 50.0f), RandomInRange(100.0f, 400.0f), RandomInRange(-50.0f, 50.0f));
-                cloud->renderFlags = GE_RENDER_NO_FOG;
+                cloud->renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
             }
         }
     }
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void Tool_Hose::PostTick()
 {
     Tool::PostTick();
@@ -206,14 +206,15 @@ void Tool_Hose::PostTick()
         nozzle.position += nozzle.GetAxisZ() * 5.0f;
         mist.Emit(nozzle, false);
         nozzleSpray.Xform::operator=(nozzle);
-        nozzleSpray.position += nozzleSpray.GetAxisZ() * -5.0f;
+        nozzleSpray.position += -5.0f * nozzleSpray.GetAxisZ();
         nozzleSpray.TurnZ(gameClock.time * 0.02);
         float size = RandomFloat() * 0.25 + 0.75;
         nozzleSpray.scale.Set(size, size, size);
         nozzleSpray.Draw();
         DouseFires();
     }
-    Vec3 center = game->player->GetBounds()->center;
+    PlayerRescueEnt* holder = game->GetPlayer();
+    Vec3 center = holder->GetBounds()->center;
     rope.Advance(&center);
     rope.RebuildTubes();
     stream.UpdateEx(nozzle.position, nozzle.GetAxisZ(), spraying);
@@ -241,6 +242,7 @@ void Tool_Hose::PostTick()
         pull.Y = 0.0f;
     }
 }
+#pragma float_control(pop)
 
 void UseHoseInlines()
 {

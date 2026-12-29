@@ -28,7 +28,7 @@ EverGame::~EverGame()
 
 void EverGame::OnOpen()
 {
-    ROCRender* render = game->render;
+    ROCRender* render = game->GetRender();
     screenViewport.InitFromDriverMode(render);
     session = new GameSession;
     session->Init();

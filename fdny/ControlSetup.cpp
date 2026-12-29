@@ -1,17 +1,24 @@
 #include "Config.h"
 #include "Controls.h"
 #include <windows.h>
+#ifdef FDNY_MODERN
+#include "../modern/game_window.h"
+#endif
 
 float GameControls::GetAxis(int axis)
 {
-    return -(device.GetAxis(axis) * cvar_mouseSens);
+    return -(device.GetAxis(axis) * mouseSpeed);
 }
 
 void GameControls::Poll()
 {
     device.Poll();
     actions.Update();
+#ifdef FDNY_MODERN
+    HoldCursor();
+#else
     SetCursorPos(200, 200);
+#endif
 }
 
 DirectInputProvider::~DirectInputProvider()

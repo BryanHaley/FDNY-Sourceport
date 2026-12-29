@@ -127,6 +127,11 @@ public:
         text << what;
         return *this;
     }
+    GenErr& operator<<(unsigned int what)
+    {
+        text << what;
+        return *this;
+    }
     GenErr& operator<<(float what)
     {
         text << (double)what;

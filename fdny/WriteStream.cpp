@@ -1,5 +1,8 @@
 #include "RichBinaryIO.h"
 
+// How deep calls are written in place, as in the original
+#pragma inline_depth(4)
+
 #define SOURCE_FILE "\\Everblaze2\\Src\\BluelAPI\\Modules\\RichBinary\\Writing\\Writer_Stream.cpp"
 
 char ScrambleChar(char c, const String& text, int at);
@@ -114,7 +117,8 @@ void TWriter_Stream::Write(const String& value, const String& name)
 
 void TWriter_Stream::EndContainer()
 {
-    int at = frames.Edit(level).position + 3;
+    int at = frames.Edit(level).position
+        + ((char*)&frames.Edit(level).header.size - (char*)&frames.Edit(level).header);
     frames.Edit(level).header.size = stream->GetPosition() - at - 4;
     SizeToWrite size;
     size.position = at;
@@ -146,10 +150,10 @@ void TWriter_Stream::BeginContainer(const String& name)
 TWriter_Stream::TWriter_Stream(ByteStream* stream, bool ownsStream, const String& rootName) : names(true)
 {
     RichBinaryHeader header;
-    this->ownsStream = ownsStream;
     closing = false;
     level = -1;
     this->stream = stream;
+    this->ownsStream = ownsStream;
     stream->Write(&header, sizeof(header));
     BeginContainer(rootName);
 }

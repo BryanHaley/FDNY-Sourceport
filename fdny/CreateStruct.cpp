@@ -25,7 +25,7 @@ void EntityCreateStruct::ValidateUserData(void*& data, int size)
         data = 0;
         (GenErr(SOURCE_FILE, 54) << "UserData pointer is null").Commit(LOG_FATAL);
     }
-    int expected = geEntity_GetUserDataSizeForClass(game->render->GetWorld(), owner->key.name);
+    int expected = geEntity_GetUserDataSizeForClass(game->GetRender()->GetWorld(), owner->key.name);
     if (expected == 0) {
         (GenErr(SOURCE_FILE, 60) << "Cannot validate UserData because class is not registered")
             .Commit(LOG_FATAL);

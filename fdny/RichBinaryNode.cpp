@@ -417,11 +417,12 @@ bool RBField::SetFromString(const String& text)
             String rest = text;
             String digits;
             data.Resize(text.Length() / 2);
-            for (int i = 0; i < data.Count(); i++) {
+            int i = 0;
+            while (i < data.Count()) {
                 unsigned int value;
                 digits = 'x' + rest.SplitOffLeft(2);
                 digits.ScanUInt(&value);
-                data.Edit(i) = value;
+                data.Edit(i++) = value;
             }
             return true;
         }

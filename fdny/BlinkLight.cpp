@@ -64,11 +64,10 @@ BlinkLightEnt_Class::BlinkLightEnt_Class()
 
 bool BlinkLightEnt::IsInView()
 {
-    ROCRender* render = game->render;
-    if (!render->camera)
+    if (!game->GetRender()->camera)
         return true;
-    Vec3 eye = geCamera_GetWorldSpaceXForm(render->camera)->Translation;
-    return roc_SegmentClearLOS(game->render, eye, position, 0);
+    Vec3 eye = geCamera_GetWorldSpaceXForm(game->GetRender()->camera)->Translation;
+    return IsLineClear(game->GetRender(), eye, position, 0);
 }
 
 bool BlinkLightEnt::Pulse(float on, float off)
@@ -89,15 +88,15 @@ void BlinkLightEnt::OnQueueEmpty()
         }
     }
     if (state == ACTOR_BUSY) {
-        if (gameTimeMs < switchTime)
+        if (gameClock.time < switchTime)
             return;
         if (isOn) {
             isOn = false;
-            unsigned int now = gameTimeMs;
+            unsigned int now = gameClock.time;
             switchTime = now + RandomInRange(minOff, maxOff);
         } else {
             isOn = true;
-            unsigned int now = gameTimeMs;
+            unsigned int now = gameClock.time;
             switchTime = now + RandomInRange(minOn, maxOn);
         }
     }
@@ -111,7 +110,7 @@ void BlinkLightEnt::OnQueueEmpty()
 void BlinkLightEnt::PostSpawn()
 {
     ScriptActor::Init(data->name, GetHandle());
-    light->Create(game->render);
+    light->Create(game->GetRender());
     SetLight(true, true);
     RUN_LEVEL_COMMAND(data->command1)
     RUN_LEVEL_COMMAND(data->command2)

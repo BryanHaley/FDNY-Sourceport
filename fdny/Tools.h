@@ -81,12 +81,13 @@ public:
 };
 
 // The marks along the edge of the axe
-class AxeTrail : public ParticleEmitter {
+class AxeTrail {
 public:
     AxeTrail(ParticleCurve* curve);
 
     void Draw();
 
+    ParticleEmitter mark;
     BModelEnt* target; // what the mark was made in
     float targetTime;  // how far that was in its motion
 };
@@ -138,7 +139,6 @@ public:
 class Tool_Axe : public Tool {
 public:
     Tool_Axe();
-    ~Tool_Axe();
 
     void Init(PlayerRescueEnt* player);
     char* GetSelectAction() { return "SELECT_AXE"; }
@@ -259,7 +259,7 @@ public:
     void PostTick();
     bool IsMissing();
     bool GetPull(Vec3& direction);
-    Vec3 GetRecoil();
+    Vec3 GetRecoil() { return recoil; }
     bool IsIdle();
     void SetActive(bool active);
 
@@ -270,7 +270,7 @@ public:
     void SetState(int state);
     bool IsSpraying() { return spraying; }
     void SetLength(int feet) { rope.SetLengthInFeet(feet); }
-    float GetLengthInFeet() { return rope.GetFullLength() * (1.0 / 24.0); }
+    float GetLengthInFeet() { return rope.GetSegmentLength() * rope.GetNodeCount() * (1.0 / 24.0); }
     void SetAnchor(const Vec3& position, const Vec3& direction)
     {
         rope.SetAnchor(position);

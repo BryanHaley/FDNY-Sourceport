@@ -72,12 +72,12 @@ void XorByteStream::Write(const void* data, int size)
         memcpy(block, data, part);
         ApplyCipher(block, part, GetPosition());
         stream->Write(block, part);
-        data = (const char*)data + part;
         size -= part;
+        data = (const char*)data + part;
     }
 }
 
 String SubStream::GetName()
 {
-    return stream->GetName() + String().Format("\\SubStream\\%d->%d", start, start + size);
+    return ByteStreamWrapper::GetName() + String().Format("\\SubStream\\%d->%d", start, start + size);
 }

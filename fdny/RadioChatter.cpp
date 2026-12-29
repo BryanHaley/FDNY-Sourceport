@@ -29,9 +29,9 @@ void TChatterSet::PlayRandom()
 // Looks once a second whether the message is still being played
 void RadioChatter::Update()
 {
-    if (gameTimeMs < nextCheck)
+    if (gameClock.time < nextCheck)
         return;
-    nextCheck = gameTimeMs + 1000;
+    nextCheck = gameClock.time + 1000;
     playing = current && current->IsLastClipPlaying();
 }
 
@@ -74,7 +74,7 @@ void TChatterSet::Build(String name)
     last = 0;
     this->name = name;
     String sound;
-    for (int count = 0; game->sound->SoundExists(sound.Format("%s%i", name.Text(), count).Text()); count++) {
+    for (int count = 0; sound.Format("%s%i", name.Text(), count), game->GetSound()->SoundExists(sound.Text()); count++) {
         SoundCue* clip = new SoundCue;
         clip->Subscribe(sound.Text(), NULL, SOUND_PLAYER);
         clips.AddOrReuse(clip);

@@ -9,17 +9,23 @@ enum { WATER_TEXTURE = 5 };
 
 // The corners of the tube around one of its points, on the screen
 struct TubeRing {
-    TubeRing(int count) : corners(count) {}
+    NOINLINE TubeRing(int count)
+    {
+        corners.Clear();
+        corners.SetCount(count);
+    }
 
     SArray<GE_LVertex> corners; // the last is where the first is
-    Vec3 center;
+    geVec3d center;
 };
 
-// The engine that came with the game has one more parameter than its header says
 static void ClipTriangle(const GE_LVertex* triangle)
 {
-    typedef void (__fastcall * Clip)(const GE_LVertex* triangle, int unused);
-    ((Clip)geTClip_Triangle)(triangle, 0);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+    geTClip_Triangle(triangle, 0);
+#else
+    geTClip_Triangle(triangle);
+#endif
 }
 
 void StreamTube::Reset()
@@ -56,7 +62,7 @@ StreamTube::StreamTube()
 
 StreamTube::~StreamTube()
 {
-    if (game && game->render)
+    if (game && game->GetRender())
         game->render->RemoveRenderable(this);
 }
 
@@ -112,7 +118,7 @@ void StreamTube::BuildMesh()
         frame.SetAxisY(Vec3(0.0f, 1.0f, 0.0f));
         frame.SetAxisZ(ahead);
         if (kind == TUBE_WATER)
-            frame.TurnZ(gameTimeMs);
+            frame.TurnZ(gameClock.time);
 
         TubeRing& ring = i != 0 ? current : previous;
         float scroll = along * 15.0f;
@@ -137,7 +143,7 @@ void StreamTube::BuildMesh()
             ring.center = onScreen;
 
             onScreen = point + offset;
-            ring.corners.Edit(side).v = scroll - gameTimeMs * 0.02;
+            ring.corners.Edit(side).v = scroll - gameClock.time * 0.02;
             geCamera_TransformAndProject(camera, &onScreen, &onScreen);
             ring.corners.Edit(side).X = onScreen.X;
             ring.corners.Edit(side).Y = onScreen.Y;

@@ -6,16 +6,16 @@ HeartBeatSound::~HeartBeatSound() {}
 
 void HeartBeatSound::Update()
 {
-    if (gameTimeMs < nextBeat)
+    if (gameClock.time < nextBeat)
         return;
     if (firstBeat) {
         beat2.Stop();
         beat1.Play(PLAY_ONCE);
-        nextBeat = (gameTimeMs + 200) + (1.0f - volume) * 100.0f;
+        nextBeat = (gameClock.time + 200) + (1.0f - volume) * 100.0f;
     } else {
         beat1.Stop();
         beat2.Play(PLAY_ONCE);
-        nextBeat = (gameTimeMs + 250) + (1.0f - volume) * 400.0f;
+        nextBeat = (gameClock.time + 250) + (1.0f - volume) * 400.0f;
     }
     firstBeat = !firstBeat;
 }

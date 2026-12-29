@@ -60,19 +60,18 @@ void FireRescueEnt::Spread()
     float inner = min(fx.GetSize().X, fx.GetSize().Z) * 0.5;
     float outer = inner * 2.0f;
     float part = RandomInRange(0.0f, 1.0f) * strength;
-    float distance = (outer - inner) * part + inner;
     float angle = RandomInRange(0.0f, 6.2831855f);
     Vec3 position(fx.GetTransform().position);
     Vec3 hit, normal;
     Vec3 down(0.0f, -200.0f, 0.0f);
+    float distance = (outer - inner) * part + inner;
     Vec3 boxMax(1.0f, 1.0f, 1.0f);
     Vec3 boxMin(-1.0f, -1.0f, -1.0f);
-    double x = cos(angle);
     double z = sin(angle);
-    position.X += distance * x;
+    position.X += distance * cos(angle);
     position.Z += distance * z;
     position.Y += 20.0f;
-    if (!game->render->TraceToFloor(position, boxMin, boxMax, down, hit, normal))
+    if (!game->GetRender()->TraceToFloor(position, boxMin, boxMax, down, hit, normal))
         return;
     if (fabs(hit.Y - position.Y) < 0.001 || fabs(hit.X - position.X) > 0.1 || fabs(hit.Z - position.Z) > 0.1)
         return;
@@ -82,21 +81,21 @@ void FireRescueEnt::Spread()
     float depth = (rest * 90.0f + 10.0f) * RandomInRange(0.9f, 1.1f);
     float width = (rest * (depth * 0.25) + depth * part) * RandomInRange(0.9f, 1.1f);
     float height = (part * 30.0f + 10.0f) * RandomInRange(0.8f, 1.2f);
-    Vec3 direction(x, 0.0f, z);
+    Vec3 direction(cos(angle), 0.0f, z);
 
-    EntClassRegistrar* type = game->classes->Find(ClassKey("RCS_FireRescue", 100));
+    EntClassRegistrar* type = game->GetClasses()->Find(ClassKey("RCS_FireRescue", 100));
     FireSpawn* fire = (FireSpawn*)type->NewSpawnData();
     fire->position = position;
-    fire->direction = direction;
-    fire->unused2 = 0;
+    fire->fireType = 0;
     fire->height = 0.0f;
     fire->width = 0.0f;
     fire->name = NULL;
     fire->model = NULL;
+    fire->direction = direction;
     fire->hasDirection = true;
     fire->onFloor = true;
-    fire->hasSmoke = false;
     fire->sizeCount = 0;
+    fire->hasSmoke = false;
     geVec3d* sizes[4] = {&fire->size1, &fire->size2, &fire->size3, &fire->size4};
     int* times[4] = {&fire->time1, &fire->time2, &fire->time3, &fire->time4};
     sizes[fire->sizeCount]->X = 0.0f;
@@ -186,7 +185,7 @@ void FireRescueEnt::Touch(Entity* other)
     heat = fx.GetHeatAt(touched->center, touched->radius) * part;
     if (heat < 0.0001)
         return;
-    if (!roc_SegmentClearLOS(game->render, touched->center, bounds.center, 0))
+    if (!IsLineClear(game->GetRender(), touched->center, bounds.center, 0))
         heat *= 0.1;
     heats[heatCount].fire = this;
     heats[heatCount].heat = heat;
@@ -206,7 +205,7 @@ void FireRescueEnt::Unlink()
     playerDistance = 9999999.0f;
     fx.Deactivate();
     Unregister();
-    EntClassRegistrar* type = game->classes->Find(ClassKey("RCS_FireRescue", 100));
+    EntClassRegistrar* type = game->GetClasses()->Find(ClassKey("RCS_FireRescue", 100));
     type->OnSpawned(spawn);
 }
 
@@ -219,7 +218,7 @@ void FireRescueEnt::SnapToFloor()
     to.Y -= 400.0f;
     from = position;
     from.Y += 50.0f;
-    if (!geWorld_Collision(game->render->GetWorld(), NULL, NULL, &from, &to, GE_CONTENTS_SOLID, 2, 0, NULL, NULL, &hit)) {
+    if (!geWorld_Collision(game->GetRender()->GetWorld(), NULL, NULL, &from, &to, GE_CONTENTS_SOLID, 2, 0, NULL, NULL, &hit)) {
         (GenErr(SOURCE_FILE, 561) << "FireRescue \"" << name << "\" Couldn't FloorMe()").Commit(LOG_MESSAGE);
         return;
     }
@@ -248,7 +247,7 @@ void FireRescueEnt::Douse(Vec3 position, float amount, bool mayGoOut)
         strength = 0.0f;
     if (mayGoOut && strength < 0.1) {
         state = FIRE_OUT;
-        session->players.current->stats.CountStat("Fires Doused");
+        session->players.current->GetStats().CountStat("Fires Doused");
         if (sound)
             sound->Stop();
         fx.active = false;
@@ -279,10 +278,10 @@ bool FireRescueEnt::MoveTo(String pathPoint, float speed, float burnTime, float 
         this->speed = -speed;
     direction.MakeUnit();
     start = fx.GetPosition();
-    this->fadeTime = fadeTime;
     distance = 0.0f;
     trailDistance = 0.0f;
     this->burnTime = burnTime;
+    this->fadeTime = fadeTime;
     fx.ClearSizes();
     state = FIRE_MOVING;
     return true;
@@ -296,9 +295,10 @@ void FireRescueEnt::PostSpawn()
         phase = 0;
     framesToSkip = phase;
 
-    fx.Init(game->render, spawn->hasSmoke != 0);
+    fx.Init(game->GetRender(), spawn->hasSmoke != 0);
     sound = NULL;
-    if (spawn->name) {
+    bool hasName = spawn->name;
+    if (hasName) {
         Init(spawn->name, GetHandle());
         sound = new SoundCue;
         const char* sounds[3] = {"FireBurn1", "FireBurn2", "FireBurn3"};
@@ -312,8 +312,8 @@ void FireRescueEnt::PostSpawn()
     Vec3 position;
     if (spawn->model) {
         Aabb box;
-        box.SetFromModel(game->render->GetWorld(), spawn->model);
-        position = box.GetCenter();
+        box.SetFromModel(game->GetRender()->GetWorld(), spawn->model);
+        position = (box.min + box.max) * 0.5f;
         position.Y = box.min.Y;
         size.Set(box.max.X - box.min.X, box.max.Y - box.min.Y, box.max.Z - box.min.Z);
         geWorld_ModelSetFlags(spawn->model, 0);
@@ -334,9 +334,9 @@ void FireRescueEnt::PostSpawn()
         fx.GetTransform().PutAxisZ(ahead);
     }
     if (spawn->sizeCount) {
+        Vec3 largest(-999.0f, -999.0f, -999.0f);
         Vec3* sizes[4] = {(Vec3*)&spawn->size1, (Vec3*)&spawn->size2, (Vec3*)&spawn->size3, (Vec3*)&spawn->size4};
         int times[4] = {spawn->time1, spawn->time2, spawn->time3, spawn->time4};
-        Vec3 largest(-999.0f, -999.0f, -999.0f);
         for (int i = 0; i < spawn->sizeCount; i++) {
             fx.AddSize(*sizes[i], times[i] + gameClock.time);
             if (sizes[i]->X > largest.X)
@@ -396,12 +396,12 @@ void FireRescueEnt::MoveOnPath()
 
     trailDistance = distance;
     Vec3 now(fx.GetSize());
-    EntClassRegistrar* type = game->classes->Find(ClassKey("RCS_FireRescue", 100));
+    EntClassRegistrar* type = game->GetClasses()->Find(ClassKey("RCS_FireRescue", 100));
     FireSpawn* trail = (FireSpawn*)type->NewSpawnData();
     trail->position.X = fx.GetTransform().position.X;
     trail->position.Y = fx.GetTransform().position.Y;
     trail->position.Z = fx.GetTransform().position.Z;
-    trail->unused2 = 0;
+    trail->fireType = 0;
     trail->height = fx.GetSize().Y;
     trail->width = fx.GetSize().X;
     trail->name = NULL;
@@ -461,8 +461,8 @@ void FireRescueEnt::MoveOnPath()
 
     // It grows again at its new place
     fx.ClearSizes();
-    fx.AddSize(Vec3(0.0f, 0.0f, 0.0f), gameClock.time - 10);
     float pace = speed;
+    fx.AddSize(Vec3(0.0f, 0.0f, 0.0f), gameClock.time - 10);
     if (pace > 1000.0f)
         pace = 1000.0f;
     else if (pace < 10.0f)
@@ -581,7 +581,8 @@ Entity* FireRescueEnt_Class::Create(EntityCreateStruct* spawn)
 {
     FireRescueEnt* fire = NULL;
     for (int i = 0; i < fires.count; i++) {
-        if (fires[i]->unlinked) {
+        bool unlinked = fires[i]->unlinked;
+        if (unlinked) {
             fire = fires[i];
             break;
         }

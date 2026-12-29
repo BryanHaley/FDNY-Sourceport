@@ -117,9 +117,11 @@ String PlayerStats::BuildStatSheetText(float scale)
     PtrArray<StatDef> rows;
     int longest = 0;
     {
-        for (NameTreeIter<StatDef> i(&stats); !i.AtEnd(); i.Next()) {
+        NameTreeIter<StatDef> i(&stats);
+        while (!i.AtEnd()) {
             rows.Put(&i.Value(), i.Value().displayIndex);
             longest = Larger(longest, i.Value().name.Length());
+            i.Next();
         }
     }
     String text;
@@ -156,7 +158,7 @@ void StatDef::ReadBlock(RichBinaryNodeReader& reader)
     verifier.Check();
 }
 
-PlayerStats::PlayerStats()
+PlayerStats::PlayerStats() : stats(true)
 {
 }
 
@@ -206,7 +208,7 @@ void PlayerStats::MergeFrom(const PlayerStats& other)
 
 void PlayerStats::ReadBlock(RichBinaryNodeReader& reader)
 {
-    RichBinaryVerifier verifier(SOURCE_FILE, 133);
+    RichBinaryVerifier verifier(SOURCE_FILE, 131);
     BEGIN_NAMED_READ(reader, "stats", 133)
         if (reader.GetName() == "stat") {
             StatDef stat;

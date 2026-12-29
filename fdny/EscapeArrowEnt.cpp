@@ -5,7 +5,7 @@
 void EscapeArrowEnt::SetMoving(bool moving)
 {
     this->moving = moving;
-    model->SetMotionEnabled(moving);
+    model->SetVisible(moving);
 }
 
 EscapeArrowEnt_Class::EscapeArrowEnt_Class()
@@ -79,7 +79,7 @@ bool EscapeArrowEnt::HandleVerb(ScriptCommand& command)
 void EscapeArrowEnt::PostSpawn()
 {
     Init(spawn->name, GetHandle());
-    model->Init(game->render, 2, 10, false);
+    model->Init(game->GetRender(), 2, 10, false);
     PlaceModel();
     needsLight = true;
 }

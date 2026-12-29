@@ -3,7 +3,7 @@
 #include "HoseRope.h"
 
 // The curve that leaves p0 with the speed v0 and arrives at p1 with v1
-inline float Hermite(float p0, float p1, float v0, float v1, float t, float t2, float t3)
+__forceinline float Hermite(float p0, float p1, float v0, float v1, float t, float t2, float t3)
 {
     return (2.0f * p0 - 2.0f * p1 + v1 + v0) * t3 + (3.0f * p1 - 3.0f * p0 - 2.0f * v0 - v1) * t2
         + (0.0f * p0 + 0.0f * p1 + 0.0f * v1 + v0) * t + (0.0f * v0 + 0.0f * p1 + 0.0f * v1 + p0);
@@ -105,20 +105,20 @@ void Path::Finalize()
             int sample = i * steps + j;
             if (sample >= sampleCount)
                 break;
-            float t = (float)j / steps;
+            double t = (float)j / steps;
             float t2 = t * t;
             float t3 = t2 * t;
             int last = sample - 1;
             if (last < 0)
                 last = 0;
             PathSample* at = &samples[sample];
-            PathSample* previous = &samples[last];
             at->position.X = Hermite(from->position.X, to->position.X, leave.X, arrive.X, t, t2, t3);
             at->position.Y = Hermite(from->position.Y, to->position.Y, leave.Y, arrive.Y, t, t2, t3);
             at->position.Z = Hermite(from->position.Z, to->position.Z, leave.Z, arrive.Z, t, t2, t3);
+            PathSample* previous = &samples[last];
             float distance = at->DistanceTo(*previous);
-            keys[next].distance += distance;
             at->distance = previous->distance + distance;
+            keys[next].distance += distance;
         }
     }
     if (closed) {

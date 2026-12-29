@@ -23,7 +23,9 @@ void HoseTrail::LerpRecords(const Record* older, const Record* newer, float time
 
 HoseTrail::Record* HoseTrail::GetRecord(int fromNewest)
 {
-    if (newest < 0 || records.Count() == 0 || newest >= records.Count())
+    if (newest < 0)
+        return NULL;
+    else if (records.Count() == 0 || newest >= records.Count())
         return NULL;
     int i = (newest + fromNewest) % records.Count();
     if (i >= used)
@@ -105,7 +107,7 @@ Vec3& HoseTrail::Bounce(float part, const Vec3& normal)
     float width;
     Eval(part, position, shadow, velocity, width, true);
     width *= bounceFactor;
-    velocity += normal * (Dot(velocity, -normal) * 2.0f);
+    velocity += (Dot(velocity, -normal) * 2.0f) * normal;
     velocity *= bounceFactor;
     bounceTime = time;
     bouncePosition = position;
@@ -126,8 +128,4 @@ HoseTrail::HoseTrail(float duration, float interval) : records(DeletePointer<Rec
     for (int i = 0; i < this->duration / this->interval; i++)
         records.AddOrReuse(new Record);
     used = 0;
-}
-
-HoseTrail::~HoseTrail()
-{
 }

@@ -64,13 +64,13 @@ bool SegmentTouchesSphere(
     const Vec3& start, const Vec3& end, float radius, const Vec3& center, float centerRadius, Vec3* where, float* depth)
 {
     if (!(start == end)) {
-        Vec3 nearest = end - start;
-        float part = Dot(center - start, nearest) / nearest.LengthSquared();
+        Vec3 along = end - start;
+        float part = Dot(center - start, along) / along.LengthSquared();
         if (!(part < 0 || part > 1)) {
-            nearest = start + part * nearest;
+            Vec3 nearest = start + part * along;
             float distance = (nearest - center).Length();
             float reach = radius + centerRadius;
-            if (distance <= reach) {
+            if (!(distance > reach)) {
                 if (where)
                     where->Set((nearest + center) / 2.0f);
                 if (depth)
@@ -82,7 +82,7 @@ bool SegmentTouchesSphere(
     return false;
 }
 
-bool RayTouchesSphere(const Vec3& start, const Vec3& along, const Vec3& center, float radius, float* enter, float* leave)
+int RayTouchesSphere(const Vec3& start, const Vec3& along, const Vec3& center, float radius, float* enter, float* leave)
 {
     Vec3 toCenter = center - start;
     float distance = toCenter.LengthSquared();

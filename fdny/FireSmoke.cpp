@@ -48,7 +48,7 @@ FireSmoke::FireSmoke(ROCRender* render)
     minScale = 0.8f;
     maxScale = 1.2f;
     ParticleSystem::scale = 1.0f;
-    renderFlags = GE_RENDER_NO_FOG;
+    renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
     accel.Set(0.0f, 75.0f, 0.0f);
     limit = 10;
 }

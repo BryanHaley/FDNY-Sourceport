@@ -5,6 +5,8 @@ refers to (texts, tables, variables, clean-up code) has to be where the original
 functions. A function that is longer than the original goes in a new section at the end, with a jump to it from its old
 place, and so does everything the original has no place for. Data and the compiler's library stay as they were.
 
+The engine's DLLs work the same way.
+
 Next to the output it writes <output>.places, for tools that look for functions by address. One line a function: its old
 address, its new one, and "same" when every byte is the original's. The calls in the others follow, marked "call"."""
 import argparse
@@ -14,8 +16,8 @@ import os
 import struct
 import sys
 
-from binaries import ABSOLUTE, IMAGE_OFFSET, RELATIVE, Image, Object
-from symbols import Symbols
+from binaries import ABSOLUTE, IMAGE_OFFSET, RELATIVE, Image, Object, Section
+from symbols import EngineSymbols, Symbols
 
 # The replay tool tells the kinds of entities apart by their method tables
 TABLES = {0x4E1C48: "??_7PlayerRescueEnt@@6BEntity@@@", 0x4E25B8: "??_7VictimRescueEnt@@6BEntity@@@",
@@ -36,9 +38,18 @@ class Piece:
         return f"{os.path.basename(self.owner.path)}:{self.section.name}"
 
 
+class Blank(Piece):
+    """Room for a variable that starts as zero."""
+
+    def __init__(self, owner, size):
+        self.owner, self.address, self.original = owner, None, False
+        self.section = Section(".bss", bytes(size), [], 0)
+
+
 class Linker:
     def __init__(self, original, paths, keep=()):
-        self.image, self.symbols = Image(original), Symbols()
+        part = os.path.basename(original).lower().removesuffix(".dll")
+        self.image, self.symbols = Image(original), Symbols() if part.endswith(".exe") else EngineSymbols(part)
         self.imports = self.image.imports()
         self.short = {name.lstrip("_@").split("@")[0]: slot for name, slot in self.imports.items()}
         self.old = Image(original)                              # stays as it was
@@ -49,6 +60,7 @@ class Linker:
         self.defined = {}                                       # symbol name: (piece, offset), the first object's
         self.targets = {}                                       # what a symbol means where the original tells: (object, number)
         self.learned = collections.defaultdict(collections.Counter)     # the same for names all objects share
+        self.blank = {}                                         # variables no object gives a value: (piece, 0)
         self.exact, self.problems = set(), []
         for o in self.objects:
             for symbol in o.symbols.values():
@@ -176,6 +188,8 @@ class Linker:
             return mine
         if symbol.section < 0:
             return symbol.value
+        if symbol.external and symbol.value:                    # a variable without a value to start with
+            return self.blank.setdefault(symbol.name, (Blank(owner, symbol.value), 0))
         if symbol.name.startswith("__imp_"):
             return self.imports.get(symbol.name[6:]) or self.imports.get(symbol.name[7:]) or \
                 self.short.get(symbol.name[6:].lstrip("_@").split("@")[0])
@@ -194,6 +208,10 @@ class Linker:
 
     def write(self, path):
         image = self.image
+        fixed = {at for page in self.old.relocations().values() for at in page}     # what the loader changes in a DLL
+        dll = bool(fixed)
+        for address in self.functions:
+            fixed -= set(range(address, self.symbols.ends[address]))
         for address, (piece, offset, _) in self.functions.items():
             at = image.offset(address)                          # nothing of an inexact function's old code can run
             image.data[at:at + self.symbols.ends[address] - address] = b"\xcc" * (self.symbols.ends[address] - address)
@@ -211,6 +229,8 @@ class Linker:
                     value -= image.base
                 word, = struct.unpack_from("<I", data, at)
                 struct.pack_into("<I", data, at, word + value & 0xffffffff)
+                if kind == ABSOLUTE and self.moves(piece.owner, number):
+                    fixed.add(piece.address + at)
             if piece.address >= self.extra:
                 self.added[piece.address - self.extra:piece.address - self.extra + len(data)] = data
             else:
@@ -219,10 +239,10 @@ class Linker:
         moved = {a: p.address + offset for a, (p, offset, _) in self.functions.items() if p.address + offset != a}
         for address in sorted(moved, key=lambda a: self.room(a) < 5):
             self.jump(address, moved[address])
-        self.add_section()
+        self.add_section(fixed if dll else None)
         open(path, "wb").write(image.data)
         with open(path + ".places", "w") as out:
-            for old, name in TABLES.items():
+            for old, name in TABLES.items() if not dll else ():
                 piece, offset = self.defined.get(name, (None, 0))
                 if piece in self.used and not piece.original:
                     out.write(f"{old:08x} {piece.address + offset:08x} same\n")
@@ -260,8 +280,24 @@ class Linker:
             address, at = gap, image.offset(gap)
         image.data[at:at + 5] = b"\xe9" + struct.pack("<i", to - address - 5)
 
-    def add_section(self):
+    def moves(self, owner, number):
+        """Does what a symbol stands for move with the program?"""
+        symbol = owner.symbols[number]
+        return symbol.section >= 0 and symbol.name != "__except_list"
+
+    def add_section(self, fixed):
         image = self.image
+        if fixed is not None:                                   # a DLL needs a new list of what the loader changes
+            self.added += b"\0" * (-len(self.added) % 4)
+            pages, table = collections.defaultdict(list), bytearray()
+            for address in sorted(fixed):
+                pages[address - image.base & ~0xfff].append(0x3000 | address & 0xfff)
+            for page, words in pages.items():
+                words += [0] * (len(words) % 2)
+                table += struct.pack(f"<II{len(words)}H", page, 8 + 2 * len(words), *words)
+            struct.pack_into("<II", image.data, image.header + 24 + 96 + 40,
+                             self.extra + len(self.added) - image.base, len(table))
+            self.added += table
         self.added += b"\0" * (-len(self.added) % 0x1000)
         image.data += b"\0" * (-len(image.data) % 0x1000)
         count, start = len(image.sections), self.extra - image.base

@@ -7,7 +7,7 @@
 // What a stream allows
 struct ByteStreamFlags {
     ByteStreamFlags() { Clear(); }
-    void Clear() { *(char*)this = 0; }
+    void Clear() { memset(this, 0, sizeof(*this)); }
 
     bool canRead : 1;
     bool canWrite : 1;

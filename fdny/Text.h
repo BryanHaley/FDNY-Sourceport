@@ -291,7 +291,7 @@ public:
         Append(String(value).Text());
         return *this;
     }
-    String operator+(int value) const { return String(*this) += value; }
+    String operator+(int value) const;
     String operator+(const char* text) const
     {
         return String(*this) += text;
@@ -536,7 +536,7 @@ public:
         char* text = CopyOf(number.Text());
         char* end;
         *value = strtod(text, &end);
-        if (end && isalpha(*end)) {
+        if (end && isalnum(*end)) {
             free(text);
             return false;
         }
@@ -613,7 +613,9 @@ public:
     // Turns every run of white space into one space or line end
     String& CollapseWhitespace();
     void Replace(const String& what, const String& with, bool matchCase);
+#ifndef FDNY_MODERN
     void ReadLine(istream& stream);
+#endif
     void ReadLine(std::istream& stream);
 
     // Takes the next word off the front. A stop text also ends a word, and is a word itself.
@@ -678,6 +680,76 @@ inline bool NoCase::operator!=(const String& other) const { return *this != othe
 inline TextWriter& TextWriter::operator<<(const char* what)
 {
     text->Append(what);
+    return *this;
+}
+
+inline void String::Replace(const String& what, const String& with, bool matchCase)
+{
+    int at = Find(what.Text(), 0, matchCase);
+    while (at >= 0) {
+        String before = SplitOffLeft(at);
+        EraseFront(what.Length());
+        String rest = *this;
+        *this = before + with;
+        at = Length();
+        *this += rest;
+        at = Find(what.Text(), at, matchCase);
+    }
+}
+
+inline void String::ReadLine(std::istream& stream)
+{
+    char part[1024];
+    Release();
+    while (true) {
+        stream.getline(part, sizeof(part), '\n');
+        *this += part;
+        if (!stream.fail() || stream.eof())
+            break;
+        // The line is longer than part
+        stream.clear();
+    }
+}
+
+#ifndef FDNY_MODERN // today there is only one kind of stream
+inline void String::ReadLine(istream& stream)
+{
+    char part[1024];
+    Release();
+    while (true) {
+        stream.getline(part, sizeof(part));
+        *this += part;
+        if (!stream.fail() || stream.eof())
+            break;
+        stream.clear();
+    }
+}
+#endif
+
+inline String& String::CollapseWhitespace()
+{
+    bool started = false, space = false, newLine = false;
+    char *from = Edit(), *to = from;
+    for (; *from; from++) {
+        if (*from == ' ' || *from == '\t')
+            space = true;
+        else if (*from == '\n')
+            newLine = true;
+        else {
+            if (started) {
+                if (newLine)
+                    *to++ = '\n';
+                else if (space)
+                    *to++ = ' ';
+            }
+            *to++ = *from;
+            started = true;
+            space = false;
+            newLine = false;
+        }
+    }
+    *to = 0;
+    EndEdit();
     return *this;
 }
 

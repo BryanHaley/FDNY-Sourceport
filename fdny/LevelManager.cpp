@@ -28,7 +28,7 @@ String TLevelInfo::LoadBriefing()
     String path = "data\\maps\\";
     path += name.Text();
     path += ".brf";
-    ifstream file(path.Text(), ios::in | ios::nocreate);
+    ifstream file(path.Text(), ios::nocreate);
     if (file.fail() || !file.is_open())
         return "867-5309: Jenny";
     String text;
@@ -69,15 +69,15 @@ LevelManager::LevelManager() : levels(DeleteLevelInfo)
 
 void LevelManager::Load(String fileName)
 {
-    ifstream file(fileName.Text(), ios::in | ios::nocreate);
+    ifstream file(fileName.Text(), ios::nocreate);
     if (file.fail() || !file.is_open()) {
         (GenErr(SOURCE_FILE, 87) << "ERROR: Couldn't load level definitions file.").Commit(LOG_MESSAGE);
         return;
     }
+    int index = 0;
     String line;
     String word;
     TLevelInfo* info = NULL;
-    int index = 0;
     while (!file.eof()) {
         line.ReadLine(file);
         if (line[0] == ';')
@@ -90,8 +90,8 @@ void LevelManager::Load(String fileName)
             info = new TLevelInfo;
             levels.Add(info);
             info->name = line.NextTokenStopChars(false, NULL, NULL);
-            info->index = index++;
             info->enabled = true;
+            info->index = index++;
         } else if (info) {
             if (word == "rrf:") {
                 word = line.NextTokenStopChars(true, "", NULL);

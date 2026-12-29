@@ -56,10 +56,14 @@ bool PlayerRescueEnt::SetAshDensity(float density)
     return true;
 }
 
+// How high the player's head is
+enum { STANDING, CROUCHING };
+static const float heights[] = {85.0f, 25.0f};
+
 bool PlayerRescueEnt::Duck()
 {
     if (state != PLAYER_CROUCHING && onFloor) {
-        bounds.max.Y = CROUCHING_HEIGHT;
+        bounds.max.Y = heights[CROUCHING];
         state = PLAYER_CROUCHING;
     }
     return true;
@@ -68,12 +72,12 @@ bool PlayerRescueEnt::Duck()
 bool PlayerRescueEnt::StandUp()
 {
     if (state == PLAYER_CROUCHING) {
-        Vec3 top(bounds.max.X, STANDING_HEIGHT, bounds.max.Z);
-        if (game->render->IsSolid(position, bounds.min, top)) {
+        Vec3 top(bounds.max.X, heights[STANDING], bounds.max.Z);
+        if (game->GetRender()->IsSolid(position, bounds.min, top)) {
             failedSound.Play(PLAY_ONCE);
             return true;
         }
-        bounds.max.Y = STANDING_HEIGHT;
+        bounds.max.Y = heights[STANDING];
         state = PLAYER_WALKING;
     }
     return true;
@@ -105,6 +109,13 @@ bool PlayerRescueEnt::SetRescueBot(int on)
 {
     rescueBot.enabled = on != 0;
     return true;
+}
+
+Entity* PlayerRescueEnt_Class::Create(EntityCreateStruct* spawn)
+{
+    PlayerRescueEnt* player = new PlayerRescueEnt(spawn);
+    player->RegisterHandle();
+    return player;
 }
 
 PlayerRescueEnt_Class::PlayerRescueEnt_Class()
@@ -146,28 +157,6 @@ bool PlayerRescueEnt::IsHoseDeployed()
 }
 
 // Unless it is forced, the tool in use has to be at rest
-bool PlayerRescueEnt::SetActiveTool(int tool, bool force)
-{
-    if (tool < TOOLS && tools[tool]) {
-        if (tool == activeTool)
-            return true;
-        if (activeTool == TOOL_NONE) {
-            activeTool = tool;
-            tools[tool]->SetActive(true);
-            hud.OnEvent(5, 0);
-            return true;
-        }
-        if (force || tools[activeTool]->IsIdle()) {
-            tools[activeTool]->SetActive(false);
-            activeTool = tool;
-            tools[tool]->SetActive(true);
-            hud.OnEvent(5, 0);
-            return true;
-        }
-    }
-    return false;
-}
-
 void PlayerRescueEnt::SelectFirstTool()
 {
     for (int i = 0; i < tools.count; i++) {
@@ -235,7 +224,7 @@ int PlayerRescueEnt::CanTakeHose(Tool_Hose* hose, RegionRef& region)
 void PlayerRescueEnt::TakeHose(Tool_Hose* hose, int action)
 {
     hose->PullIn();
-    if (!SetActiveTool(TOOL_HOSE, false)) {
+    if (!SwitchTool(TOOL_HOSE, false)) {
         failedSound.Play(PLAY_ONCE);
         return;
     }
@@ -244,15 +233,17 @@ void PlayerRescueEnt::TakeHose(Tool_Hose* hose, int action)
 
 int PlayerRescueEnt::CanUseValve(PropModelEnt* valve, RegionRef& region)
 {
-    if (lifted)
+    if (lifted) {
         return USE_NOTHING;
-    Tool_Hose* hose = static_cast<Tool_Hose*>(tools[TOOL_HOSE]);
-    if (!hose)
-        return USE_NOTHING;
-    int state = hose->GetState();
-    if (state == HOSE_IN_HAND || state == HOSE_ON_FLOOR)
-        return valve == hose->valve ? USE_DISCONNECT_HOSE : USE_NOTHING;
-    return state == HOSE_CARRIED ? USE_CONNECT_HOSE : USE_NOTHING;
+    } else {
+        Tool_Hose* hose = static_cast<Tool_Hose*>(tools[TOOL_HOSE]);
+        if (!hose)
+            return USE_NOTHING;
+        int state = hose->GetState();
+        if (state == HOSE_IN_HAND || state == HOSE_ON_FLOOR)
+            return valve == hose->valve ? USE_DISCONNECT_HOSE : USE_NOTHING;
+        return state == HOSE_CARRIED ? USE_CONNECT_HOSE : USE_NOTHING;
+    }
 }
 
 void PlayerRescueEnt::UseValve(PropModelEnt* valve, int action)
@@ -264,7 +255,7 @@ void PlayerRescueEnt::UseValve(PropModelEnt* valve, int action)
         valveSound.Play(PLAY_ONCE);
         return;
     }
-    if (!SetActiveTool(TOOL_HOSE, false)) {
+    if (!SwitchTool(TOOL_HOSE, false)) {
         failedSound.Play(PLAY_ONCE);
         return;
     }
@@ -273,15 +264,6 @@ void PlayerRescueEnt::UseValve(PropModelEnt* valve, int action)
     hose->SetState(HOSE_IN_HAND);
     hose->PullInAll();
     valveSound.Play(PLAY_ONCE);
-}
-
-int PlayerRescueEnt::ToolNameToIndex(const String& name)
-{
-    if (name == "axe")
-        return TOOL_AXE;
-    if (name == "extinguisher")
-        return TOOL_EXTINGUISHER;
-    return name == "goggles" ? TOOL_GOGGLES : TOOL_NONE;
 }
 
 // A hose that lies in the level gave the command: the player takes it. The length is in feet.
@@ -299,7 +281,7 @@ bool PlayerRescueEnt::TouchHose(int length)
             tools[TOOL_HOSE] = hose;
             hose->SetLength(length);
             hud.OnEvent(6, TOOL_HOSE);
-        } else if ((float)length > hose->GetLengthInFeet())
+        } else if (hose->GetLengthInFeet() < (float)length)
             hose->SetLength(length);
         if (hose->GetState() != HOSE_IN_HAND && hose->GetState() != HOSE_CARRIED) {
             hose->SetState(HOSE_CARRIED);
@@ -331,7 +313,7 @@ void PlayerRescueEnt::ResetLocomotionState()
     if (tools[TOOL_EXTINGUISHER])
         static_cast<Tool_Extinguisher*>(tools[TOOL_EXTINGUISHER])->level = 1.0f;
     carried = NULL;
-    flying = false;
+    rooted = false;
     breathless = false;
     push.Set(0.0f, 0.0f, 0.0f);
     zone = NULL;
@@ -339,8 +321,8 @@ void PlayerRescueEnt::ResetLocomotionState()
     lastLanding = 0;
     lastFootstep = 0;
     nextPain = 0;
-    game->sound->SetVolume(SOUND_PLAYER, cvar_sfxVolume);
-    game->sound->SetVolume(SOUND_WORLD, cvar_sfxVolume);
+    game->GetSound()->SetVolume(SOUND_PLAYER, sfxVolume);
+    game->GetSound()->SetVolume(SOUND_WORLD, sfxVolume);
     SelectFirstTool();
     zones.RebuildZoneOccupants();
     SnapToFloor();
@@ -351,46 +333,7 @@ void PlayerRescueEnt::ResetLocomotionState()
 
 bool PlayerRescueEnt::PrintStats()
 {
-    (GenErr(SOURCE_FILE, 1390) << session->players.current->stats.BuildStatSheetText(1.0f)).Commit(LOG_MESSAGE);
-    return true;
-}
-
-bool PlayerRescueEnt::Equip(String name)
-{
-    int i = ToolNameToIndex(name);
-    if (i == TOOL_NONE)
-        return false;
-    if (tools[i]) {
-        // Only of the axe the player can have two
-        if (i != TOOL_AXE)
-            return false;
-        static_cast<Tool_Axe*>(tools[TOOL_AXE])->SetTwoAxes(true);
-        return true;
-    }
-    Tool* tool;
-    if (i == TOOL_AXE)
-        tool = new Tool_Axe;
-    else if (i == TOOL_EXTINGUISHER)
-        tool = new Tool_Extinguisher;
-    else if (i == TOOL_GOGGLES)
-        tool = new Tool_Goggles;
-    else
-        return false;
-    tool->Init(this);
-    tools[i] = tool;
-    SetActiveTool(i, false);
-    hud.OnEvent(6, i);
-    grabSound.Play(PLAY_ONCE);
-    return true;
-}
-
-bool PlayerRescueEnt::Select(String name)
-{
-    int i = ToolNameToIndex(name);
-    if (i == TOOL_NONE)
-        return false;
-    if (tools[i])
-        SetActiveTool(i, false);
+    (GenErr(SOURCE_FILE, 1390) << session->players.current->GetStats().BuildStatSheetText(1.0f)).Commit(LOG_MESSAGE);
     return true;
 }
 
@@ -400,14 +343,14 @@ void PlayerRescueEnt::PostSpawn()
 
     CameraData* cameraData = new CameraData;
     EntityCreateStruct* camera = new EntityCreateStruct;
-    camera->SetOwner(game->classes->Find(ClassKey("RCS_CamRescue", 100)));
+    camera->SetOwner(game->GetClasses()->Find(ClassKey("RCS_CamRescue", 100)));
     camera->id = 0;
     camera->SetUserData(cameraData);
     Spawn(camera);
 
     bounds.radius = 45.0f;
     bounds.min.Set(-30.0f, -30.0f, -30.0f);
-    bounds.max.Set(30.0f, STANDING_HEIGHT, 30.0f);
+    bounds.max.Set(30.0f, heights[STANDING], 30.0f);
     restarts = 0;
     lifted = NULL;
     pitch = 0.0f;
@@ -418,7 +361,7 @@ void PlayerRescueEnt::PostSpawn()
     mover.SetThresholdMode(Vec3(20.0f, 1000.0f, 20.0f), Vec3(0.05f, 0.0f, 0.05f));
     mover.SetDampedMode(0.0f, 0.05f, 0.0f);
     mover.SetLoose();
-    hud.Init(game->render, this);
+    hud.Init(game->GetRender(), this);
 
     jumpSound.Subscribe("Jump", &feet, SOUND_WORLD);
     landingSound.Subscribe("LandingImpact", &feet, SOUND_WORLD);
@@ -438,16 +381,19 @@ void PlayerRescueEnt::PostSpawn()
     }
     footstep = 0;
     lastFootstep = 0;
-    steadyView = false;
+    flying = false;
     chatter.Init();
     levelOver = false;
 
-    timeLeft = session->currentLevel ? session->currentLevel->time : 600.0f;
+    if (session->currentLevel)
+        timeLeft = session->currentLevel->time;
+    else
+        timeLeft = 600.0f;
     timeLeft *= ByDifficulty(1.5, 1.5, 1.0);
     tools.Clear();
     tools.SetCount(TOOLS);
     activeTool = TOOL_NONE;
-    ash.Init(game->render, this);
+    ash.Init(game->GetRender(), this);
     heartBeat.Init();
     restartPosition = GetTransform()->position;
     restartYaw = -data->rotation * (1.0 / 12) * 360.0 - 180.0;
@@ -501,7 +447,7 @@ void PlayerRescueEnt::DoJump()
         velocity.Y += JUMP_SPEED;
     else
         return;
-    session->players.current->stats.AddStat("Jumps", 1);
+    session->players.current->GetStats().CountStat("Jumps");
     jumpSound.Play(PLAY_ONCE);
     lastJump = gameClock.time;
 }
@@ -515,14 +461,14 @@ void PlayerRescueEnt::DoFootstep()
     do
         next = (int)RandomInRange(0.0f, footsteps.Count() - 0.01);
     while (next == footstep);
+    session->players.current->GetStats().AddStat("Total Steps", 1);
     lastFootstep = gameClock.time;
-    session->players.current->stats.AddStat("Total Steps", 1);
     footsteps[next]->Play(PLAY_ONCE);
 }
 
 int PlayerRescueEnt::GetBonusPoints()
 {
-    StatDef* stat = session->players.current->stats.GetStat("Bonus Points");
+    StatDef* stat = session->players.current->GetStats().GetStat("Bonus Points");
     if (!stat)
         return 0;
     return stat->value;
@@ -534,15 +480,6 @@ bool PlayerRescueEnt::Jump()
     return true;
 }
 
-bool PlayerRescueEnt::ToolCommand(String tool, String command)
-{
-    int i = ToolNameToIndex(tool);
-    if (i == TOOL_NONE || !tools[i])
-        return false;
-    tools[i]->ExecCommand(command, NULL);
-    return true;
-}
-
 bool PlayerRescueEnt::Hint(float seconds, String text)
 {
     hud.ShowMissionText(seconds, text);
@@ -551,7 +488,7 @@ bool PlayerRescueEnt::Hint(float seconds, String text)
 
 bool PlayerRescueEnt::AddBonus(int points)
 {
-    session->players.current->stats.AddStat("Bonus Points", points);
+    session->players.current->GetStats().AddStat("Bonus Points", points);
     hud.OnEvent(7, 0);
     return true;
 }

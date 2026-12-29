@@ -4,7 +4,7 @@
 #include "Window.h"
 
 enum { FLARE_LAST_FRAME = 17 };
-enum { WINDOW_FIRE_FLAGS = 0x80 | GE_RENDER_NO_FOG };
+enum { WINDOW_FIRE_FLAGS = GE_RENDER_ADD | GE_RENDER_DO_NOT_OCCLUDE_OTHERS };
 
 void WindowFire::Flare()
 {
@@ -113,7 +113,7 @@ void WindowFire::Tick()
             strength = 1.0f;
             growing = false;
         } else {
-            flames->Render(game->render);
+            flames->Render(game->GetRender());
             UpdateSize();
         }
     }
@@ -130,11 +130,11 @@ void WindowFire::Tick()
         cloud = &afterSmoke;
     }
     cloud->Emit(flames->GetTransform(), false);
-    flames->Render(game->render);
+    flames->Render(game->GetRender());
 
     if (spawn->active) {
         if (flaring)
-            flare->Render(game->render);
+            flare->Render(game->GetRender());
         aimedAt = spawn->aimedAt;
         if (flare->frame == FLARE_LAST_FRAME)
             flaring = false;
@@ -148,7 +148,7 @@ void WindowFire::Tick()
         marker->GetTransform().position = position;
         marker->GetTransform().position.Y += flames->size.Y * 0.5 - 32.0;
         marker->animates = true;
-        marker->Render(game->render);
+        marker->Render(game->GetRender());
     }
     spawn->hit = false;
 }
@@ -172,12 +172,12 @@ void WindowFire::PostSpawn()
     geWorld_ModelSetFlags(spawn->model, 0);
     geVec3d center, min, max;
     geXForm3d place;
-    geWorld_GetModelRotationalCenter(game->render->GetWorld(), spawn->model, &center);
-    geWorld_ModelGetBBox(game->render->GetWorld(), spawn->model, &min, &max);
-    geWorld_GetModelXForm(game->render->GetWorld(), spawn->model, &place);
-    position.X = place.Translation.X + center.X;
-    position.Y = place.Translation.Y + center.Y;
-    position.Z = place.Translation.Z + center.Z;
+    geWorld_GetModelXForm(game->GetRender()->GetWorld(), spawn->model, &place);
+    geWorld_ModelGetBBox(game->GetRender()->GetWorld(), spawn->model, &min, &max);
+    geWorld_GetModelRotationalCenter(game->GetRender()->GetWorld(), spawn->model, &center);
+    position.X = center.X + place.Translation.X;
+    position.Y = center.Y + place.Translation.Y;
+    position.Z = center.Z + place.Translation.Z;
     PutAxisX(Vec3(place.AX, place.AY, place.AZ));
     PutAxisY(Vec3(place.BX, place.BY, place.BZ));
     PutAxisZ(Vec3(place.CX, place.CY, place.CZ));
@@ -219,7 +219,7 @@ void WindowFire::PostSpawn()
 
     marker = new ParticleEmitter(&windowFireCurves.marker, false);
     marker->scale = 2.5f;
-    marker->renderFlags = WINDOW_FIRE_FLAGS | GE_RENDER_CLAMP_UV;
+    marker->renderFlags = WINDOW_FIRE_FLAGS | GE_RENDER_DO_NOT_OCCLUDE_SELF;
     marker->animates = false;
 
     flare = new ParticleEmitter(&windowFireCurves.flare, false);
@@ -228,20 +228,20 @@ void WindowFire::PostSpawn()
     flare->GetTransform() = *this;
     flare->scale = 3.0f;
     flare->slowness *= 1.7;
-    flare->renderFlags = WINDOW_FIRE_FLAGS | GE_RENDER_CLAMP_UV;
+    flare->renderFlags = WINDOW_FIRE_FLAGS | GE_RENDER_DO_NOT_OCCLUDE_SELF;
     flare->vertices[0].v = 0.01f;
     flare->vertices[1].v = 0.01f;
     flare->GetTransform().position = position;
     float flareHeight = flames->size.Y * 0.6 + flames->GetTransform().position.Y;
     flare->GetTransform().position.Y = flareHeight;
 
-    smoke.SetRenderManager(game->render, &windowFireCurves.smoke, true);
+    smoke.SetRenderManager(game->GetRender(), &windowFireCurves.smoke, true);
     smoke.limit = 20;
     smoke.minVelocity.Set(-20.0f, 20.0f, 0.0f);
     smoke.maxVelocity.Set(20.0f, 350.0f, 10.0f);
     smoke.maxSlowness = 3.0f;
     smoke.minScale = 3.0f;
-    smoke.renderFlags = WINDOW_FIRE_FLAGS | GE_RENDER_CLAMP_UV;
+    smoke.renderFlags = WINDOW_FIRE_FLAGS | GE_RENDER_DO_NOT_OCCLUDE_SELF;
     smoke.minSlowness = 0.5f;
     smoke.maxScale = 5.0f;
     smoke.minCount = 1;
@@ -249,18 +249,18 @@ void WindowFire::PostSpawn()
     smoke.minWait = 0.25f;
     smoke.maxWait = 0.75f;
 
-    steam.SetRenderManager(game->render, &windowFireCurves.steam, true);
+    steam.SetRenderManager(game->GetRender(), &windowFireCurves.steam, true);
     steam.limit = 20;
     steam.CopySettings(smoke);
     steam.minWait = 0.1f;
     steam.maxWait = 0.3f;
 
-    afterSmoke.SetRenderManager(game->render, &windowFireCurves.smoke, true);
+    afterSmoke.SetRenderManager(game->GetRender(), &windowFireCurves.smoke, true);
     afterSmoke.limit = 20;
     afterSmoke.CopySettings(smoke);
     afterSmoke.minCount = 1;
     afterSmoke.maxCount = 1;
-    afterSmoke.renderFlags = GE_RENDER_NO_FOG;
+    afterSmoke.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
 
     const char* sounds[3] = {"FireBurn1", "FireBurn2", "FireBurn3"};
     burnSound.Subscribe(sounds[(int)RandomInRange(0.0f, 2.999f)], &position, SOUND_WORLD);

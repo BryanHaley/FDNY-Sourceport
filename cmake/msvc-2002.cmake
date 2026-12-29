@@ -25,3 +25,10 @@ set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "/I")
 # cl has no /FS: each file keeps to itself, so no program database. It prints the file's name, which says nothing here.
 set(CMAKE_C_COMPILE_OBJECT "<CMAKE_C_COMPILER> /nologo /c /TC <DEFINES> <INCLUDES> <FLAGS> /Fo<OBJECT> <SOURCE>")
 set(CMAKE_CXX_COMPILE_OBJECT "<CMAKE_CXX_COMPILER> /nologo /c /TP <DEFINES> <INCLUDES> <FLAGS> /Fo<OBJECT> <SOURCE>")
+
+# Which headers each file includes, so that a change in one builds what uses it
+foreach(language C CXX)
+    set(CMAKE_${language}_DEPFILE_FORMAT msvc)
+    set(CMAKE_DEPFILE_FLAGS_${language} "/showIncludes")
+endforeach()
+set(CMAKE_CL_SHOWINCLUDES_PREFIX "Note: including file: ")

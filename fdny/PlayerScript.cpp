@@ -14,8 +14,8 @@
 // The view sinks to the floor and the sounds fade out. Then the player starts again.
 void PlayerRescueEnt::UpdatePassedOut()
 {
-    float part = 1.0 - (gameTimeMs - passOutTime) * 0.00025;
-    game->sound->SetVolume(SOUND_WORLD, cvar_sfxVolume * part);
+    float part = 1.0 - (gameClock.time - passOutTime) * 0.00025;
+    game->GetSound()->SetVolume(SOUND_WORLD, sfxVolume * part);
     if (part < 0.0f) {
         Restart(false);
         return;
@@ -29,13 +29,13 @@ void PlayerRescueEnt::DeliverCarriedSurvivor()
 {
     if (!carried)
         return;
-    victimsRescued++;
-    session->players.current->stats.AddStat("Rescues", 1);
-    session->players.current->stats.SubmitStat("Longest Rescue Time", gameTimeMs - carryStart);
-    session->players.current->stats.SubmitStat("Shortest Rescue Time", gameTimeMs - carryStart);
+    session->players.current->GetStats().AddStat("Rescues", 1);
+    session->players.current->GetStats().SubmitStat("Longest Rescue Time", gameClock.time - carryStart);
+    victims.rescued++;
+    session->players.current->GetStats().SubmitStat("Shortest Rescue Time", gameClock.time - carryStart);
     carried->WarpToRescuerAndFade(this);
     hud.OnEvent(HUD_VICTIM_RESCUED, 0);
-    rescueBot.ArmRescueTimer();
+    rescueBot.OnVictimDelivered();
     carried = NULL;
     BroadcastCarryState(false);
     UpdateZonesAndWin();
@@ -60,11 +60,11 @@ bool PlayerRescueEnt::ResetPlayer()
 
 void PlayerRescueEnt::UpdateOxygen()
 {
-    if (gameTimeMs > oxygenEnd) {
-        if (gameTimeMs < nextBreath)
+    if (gameClock.time > oxygenEnd) {
+        if (gameClock.time < nextBreath)
             return;
         breathSound.Play(PLAY_ONCE);
-        nextBreath = gameTimeMs + 3000;
+        nextBreath = gameClock.time + 3000;
         oxygen -= 0.05;
         if (oxygen <= 0.0f) {
             oxygen = 0.0f;
@@ -74,8 +74,8 @@ void PlayerRescueEnt::UpdateOxygen()
             breathless = true;
         return;
     }
-    nextBreath = gameTimeMs;
-    oxygen += frameDelta * 0.1;
+    nextBreath = gameClock.time;
+    oxygen += gameClock.delta * 0.1;
     if (oxygen >= 1.0f) {
         if (breathless) {
             oxygenSound.Play(PLAY_ONCE);
@@ -101,12 +101,13 @@ void PlayerRescueEnt::TakeFireDamage(const Vec3& from, float heat)
     if (angle < -PI)
         angle += 2.0 * PI;
     SetBurnSide(angle);
-    if (gameTimeMs > nextPain) {
+    if (gameClock.time > nextPain) {
         chatter.Play("RC_Pain", false);
-        nextPain = gameTimeMs + RandomInRange(1000.0f, 2500.0f);
-        session->players.current->stats.AddStat("Serious Burns", 1);
+        TPlayerInfo* info = session->players.current;
+        nextPain = gameClock.time + RandomInRange(1000.0f, 2500.0f);
+        info->GetStats().AddStat("Serious Burns", 1);
     }
-    double burnt = 1.2f * frameDelta;
+    double burnt = 1.2f * gameClock.delta;
     burn += burnt * heat;
     if (burn > 1.0)
         PassOut(PASS_OUT_FIRE);
@@ -195,28 +196,29 @@ bool PlayerRescueEnt::HandleVerb(ScriptCommand& command)
 }
 
 // Runs in each frame in which no command waits: keys, movement, burns, oxygen and time
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void PlayerRescueEnt::OnQueueEmpty()
 {
     if (game->GetControls()->WasPressed("DBG_TOGGLE_SPECT")) {
-        steadyView = true;
+        flying = true;
         state = PLAYER_WALKING;
     }
     if (game->GetControls()->WasPressed("DBG_WIN_LEVEL")) {
-        victimsRescued = victims - victimsRescuedByBot;
+        victims.rescued = victims.total - victims.rescuedByBot;
         UpdateZonesAndWin();
     }
-    if (steadyView) {
+    if (flying) {
         timeLeft = Larger(timeLeft, 120.0f);
         burn = 0.0f;
         oxygen = 1.0f;
     }
 
-    timeLeft -= frameDelta;
-    session->players.current->stats.AddStat("Completion Time", frameDelta * 1000.0f);
+    timeLeft -= gameClock.delta;
+    session->players.current->GetStats().AddStat("Completion Time", gameClock.delta * 1000.0f);
     if (hud.oxygenTimer.Check(timeLeft, 30))
         chatter.Play("RC_ResTimeWarn", true);
-    if (GetVictimsLeft() == 0 && gameTimeMs > exitHintTime) {
-        exitHintTime = gameTimeMs + 30000;
+    if (victims.GetLeft() == 0 && gameClock.time > exitHintTime) {
+        exitHintTime = gameClock.time + 30000;
         hud.ShowMissionText(5.0f, exitHint);
     }
     if (timeLeft < 0.0f) {
@@ -225,7 +227,7 @@ void PlayerRescueEnt::OnQueueEmpty()
         return;
     }
     if (!onFloor)
-        session->players.current->stats.AddStat("Air Time", frameDelta * 1000.0f);
+        session->players.current->GetStats().AddStat("Air Time", gameClock.delta * 1000.0f);
 
     ash.Update();
     double danger = burn * 1.5 + (1.0f - oxygen);
@@ -242,7 +244,7 @@ void PlayerRescueEnt::OnQueueEmpty()
 
     // Burns heal where there is no fire
     if (!burnFront && !burnBehind && !burnLeft && !burnRight) {
-        burn -= 0.1f * frameDelta;
+        burn -= 0.1f * gameClock.delta;
         if (burn < 0.1 && onFloor && oxygen > 0.5)
             passOutPosition.Set(position);
     }
@@ -255,9 +257,9 @@ void PlayerRescueEnt::OnQueueEmpty()
 
     if (state == PLAYER_WALKING && onFloor && !wasOnFloor && oldVelocity.Y < -200.0f) {
         rhythm.AddLandingImpact(-oldVelocity.Y * (1.0 / 24.0));
-        if (gameTimeMs > lastLanding + 500) {
-            lastLanding = gameTimeMs;
+        if (gameClock.time > lastLanding + 500) {
             landingSound.Play(PLAY_ONCE);
+            lastLanding = gameClock.time;
         }
     }
 
@@ -272,7 +274,7 @@ void PlayerRescueEnt::OnQueueEmpty()
     while (pitch < -360.0f)
         pitch += 360.0f;
     float maxPitch = session->ByDifficulty(20, 40, 70);
-    if (state == PLAYER_CLIMBING || steadyView)
+    if (state == PLAYER_CLIMBING || flying)
         maxPitch = Larger(maxPitch, 45.0f);
     if (pitch > maxPitch)
         pitch = maxPitch;
@@ -293,7 +295,7 @@ void PlayerRescueEnt::OnQueueEmpty()
         }
 
         Vec3 way(0.0f, 0.0f, 0.0f);
-        if (!flying) {
+        if (!rooted) {
             if (game->GetControls()->IsHeld("MOVE_FORWARD"))
                 way.Z += 1.0f;
             if (game->GetControls()->IsHeld("MOVE_BACKWARD"))
@@ -310,7 +312,7 @@ void PlayerRescueEnt::OnQueueEmpty()
                 Duck();
         }
 
-        if (state == PLAYER_CLIMBING || steadyView)
+        if (state == PLAYER_CLIMBING || flying)
             friction.Set(1000.0f, 1000.0f, 1000.0f);
         else if (onFloor)
             friction.Set(1000.0f, 0.0f, 1000.0f);
@@ -320,12 +322,12 @@ void PlayerRescueEnt::OnQueueEmpty()
         float speed = 400.0f;
         if (state == PLAYER_CROUCHING)
             speed = 260.0f;
-        if (steadyView)
+        if (flying)
             speed = 800.0f;
         walk = way.Length();
         if (walk > MOVED) {
             // On a ladder the player goes where the view points
-            if (state != PLAYER_CLIMBING && !steadyView)
+            if (state != PLAYER_CLIMBING && !flying)
                 way = DirectionToParent(*this, way);
             else
                 way = DirectionToParent(XformToWorld(view), way);
@@ -336,11 +338,11 @@ void PlayerRescueEnt::OnQueueEmpty()
                 way.Z = way.Z * scale;
             }
             float inertia = 0.2f;
-            if (!onFloor && state != PLAYER_CLIMBING && !steadyView)
+            if (!onFloor && state != PLAYER_CLIMBING && !flying)
                 inertia = 0.95f;
             float fall = velocity.Y;
             velocity = Damp(velocity, way * speed, GetHalfLife(inertia, 27.0f));
-            if (state != PLAYER_CLIMBING && !steadyView) {
+            if (state != PLAYER_CLIMBING && !flying) {
                 velocity.Y = fall;
                 if (rhythm.atBottom)
                     DoFootstep();
@@ -372,25 +374,25 @@ void PlayerRescueEnt::OnQueueEmpty()
                     velocity += -against * pull;
             }
         }
-        force = Vec3(0.0f, state == PLAYER_CLIMBING || steadyView ? 0.0f : -1000.0f, 0.0f);
+        force = Vec3(0.0f, state == PLAYER_CLIMBING || flying ? 0.0f : -1000.0f, 0.0f);
 
         if (game->GetControls()->IsHeld("JUMP")) {
-            if (steadyView) {
-                steadyView = false;
+            if (flying) {
+                flying = false;
                 state = PLAYER_WALKING;
             }
             if (state == PLAYER_CROUCHING) {
                 if (game->GetControls()->WasPressed("JUMP"))
                     StandUp();
-            } else {
-                DoJump();
+                return; // so a crouching player who holds this down cannot move
             }
+            DoJump();
         }
     }
 
-    velocity += push * frameDelta;
+    velocity += push * gameClock.delta;
     IntegrateVelocity();
-    if (!steadyView)
+    if (!flying)
         PushOutOfWorld();
     position += bounds.move;
     Move(walk > MOVED, true, 1.0f, Vec3(0.0f, 0.0f, 0.0f), 1.0f, Vec3(0.0f, 0.0f, 0.0f));
@@ -411,7 +413,7 @@ void PlayerRescueEnt::OnQueueEmpty()
             hud.OnEvent(HUD_DROP, 0);
             lifted = NULL;
             state = PLAYER_WALKING;
-            session->players.current->stats.AddStat("Objects Thrown", 1);
+            session->players.current->GetStats().AddStat("Objects Thrown", 1);
             hud.SetMarkerMode(MARKER_NONE);
         } else {
             hud.SetMarkerMode(Cross(way, ahead).Y > 0.0f ? MARKER_GOOD : MARKER_BAD);
@@ -420,6 +422,7 @@ void PlayerRescueEnt::OnQueueEmpty()
     push.Set(0.0f, 0.0f, 0.0f);
     UpdateOxygen();
 }
+#pragma float_control(pop)
 
 void PlayerRescueEnt::OnMessage(int message, void* data)
 {
@@ -451,8 +454,8 @@ String PlayerRescueEnt::GetDebugName()
 }
 
 PlayerRescueEnt::PlayerRescueEnt(EntityCreateStruct* spawn)
-    : WalkerEnt(spawn), footsteps(DeletePointer<SoundCue>), view(NULL), victims(-1), victimsRescued(0),
-      victimsRescuedByBot(0), tools(DeletePointer<Tool>)
+    : WalkerEnt(spawn), footsteps(DeletePointer<SoundCue>), view(NULL),
+      tools(DeletePointer<Tool>)
 {
     spawn->ValidateUserData((void*&)data, sizeof(Data));
     position = data->position;

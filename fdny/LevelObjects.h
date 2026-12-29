@@ -8,7 +8,7 @@
 class BlinkLightEnt : public LightEntity, public ScriptActor {
 public:
     struct Data {
-        int unknown;
+        int spawnMessage;
         char* name;
         float radius;
         int onlyWhenVisible; // is off as long as something is between the camera and the lamp
@@ -52,7 +52,7 @@ public:
 class BoundsTriggerEnt : public Entity, public ScriptTrigger {
 public:
     struct Data {
-        int unknown;
+        int spawnMessage;
         char* name;
         geWorld_Model* model;
         float distance; // that also counts as touching
@@ -97,7 +97,7 @@ public:
 class PathPointEnt : public Entity, public Xform, public ScriptTrigger {
 public:
     struct Data {
-        int unknown;
+        int spawnMessage;
         char* name;
         char* line1;
         char* line2;
@@ -131,7 +131,7 @@ public:
 class PropModelEnt : public ModelEntity, public ScriptTrigger, public UseTarget {
 public:
     struct Data {
-        int unknown;
+        int spawnMessage;
         Vec3 position;
         char* name;
         int actor;

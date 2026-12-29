@@ -33,7 +33,7 @@ void MenuScreen_Title::Draw()
     widgets[LEVEL_RESTART]->visible = !isNew;
     widgets[LEVEL_CONTINUE]->visible = !isNew;
     widgets[LEVEL_PREVIOUS]->visible = levelNumber > 0;
-    int last = session->players.current->lastFinished;
+    int last = session->players.current->GetLastFinished();
     widgets[LEVEL_NEXT]->visible = levelNumber < last + 1;
     MenuScreen::Draw();
     geRect all = {0, 160, 0, 120};
@@ -98,7 +98,7 @@ void MenuScreen_Title::OnClick(int id)
         return;
     }
     if (id == LEVEL_NEXT) {
-        if (levelNumber < session->players.current->lastFinished + 1)
+        if (levelNumber < session->players.current->GetLastFinished() + 1)
             levelNumber++;
         if (!SelectLevel(levelNumber)) {
             do
@@ -118,7 +118,7 @@ void MenuScreen_Title::OnActivate(bool active)
         return;
     }
     // The newest level there is
-    for (int number = session->players.current->lastFinished + 1; number >= 0; number--)
+    for (int number = session->players.current->GetLastFinished() + 1; number >= 0; number--)
         if (SelectLevel(number))
             break;
 }
@@ -156,7 +156,7 @@ MenuScreen_Title::MenuScreen_Title(MenuManager* menus) : MenuScreen(menus, 11, 1
     widgets.AddOrReuse(new MenuWidget_ImageButton(this, LEVEL_PREVIOUS, previousPlace, &arrow, 0, 0, end, end));
     widgets.AddOrReuse(new MenuWidget_ImageButton(this, LEVEL_NEXT, nextPlace, &arrow, 1, 0, 0, 1));
     levelPicture = NULL;
-    map = game->render->GetBitmap(23, 1);
+    map = game->GetRender()->GetBitmap(23, 1);
     mark.SetBitmap(55, 0);
     playing = NULL;
 }

@@ -90,7 +90,10 @@ static int ReadDiscTracks(MCIDEVICEID device, DiscTracks* tracks)
         status.dwItem = MCI_STATUS_LENGTH;
         status.dwTrack = i;
         bool known = mciSendCommand(device, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK, (DWORD)&status) == 0;
-        tracks->lengths[i - 1] = known ? status.dwReturn : 0;
+        if (known)
+            tracks->lengths[i - 1] = status.dwReturn;
+        else
+            tracks->lengths[i - 1] = 0;
     }
     status.dwItem = MCI_STATUS_LENGTH;
     if (mciSendCommand(device, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&status))

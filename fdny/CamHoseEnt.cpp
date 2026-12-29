@@ -34,9 +34,8 @@ void CamHoseEnt::PostSpawn()
 void CamHoseEnt::Tick()
 {
     // Behind the fire engine, as seen from what is looked at, and above
-    Vec3& from = target->position;
-    Vec3 look(*spawn->lookAt - from);
-    goal = from + distance * (-1.0f / look.Length()) * look;
+    Vec3 look(*spawn->lookAt - target->position);
+    goal = target->position + distance * (-1.0f / look.Length()) * look;
     goal.Y += height;
 
     Vec3 way(goal - mount.position);
@@ -53,7 +52,7 @@ void CamHoseEnt::Tick()
 
     Xform listener;
     listener = XformToWorld(*this);
-    game->sound->UpdateListener(listener);
+    game->GetSound()->UpdateListener(listener);
     UpdateFog();
     UpdateShake();
 }

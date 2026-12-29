@@ -6,6 +6,8 @@
 
 #define SOURCE_FILE "script\\scripttrigger.cpp"
 
+int testSoundCount;
+
 enum { LIGHT_TABLE_LENGTH = 60 };
 
 bool ScriptTrigger::Break()
@@ -36,7 +38,7 @@ bool ScriptTrigger::DebugVictims()
 
 bool ScriptTrigger::RunRescueBot()
 {
-    game->player->rescueBot.TryStartRescue();
+    game->GetPlayer()->rescueBot.TryStartRescue();
     return true;
 }
 
@@ -93,7 +95,7 @@ bool ScriptTrigger::Print(String name)
     StrPair* variable = scriptEngine.globals.GetOrCreate(name, false);
     if (!variable)
         return false;
-    (GenErr(SOURCE_FILE, 328) << "print: " << '"' << name << '"' << " = " << '"' << variable->value << '"').Commit(LOG_NOTE);
+    (GenErr(SOURCE_FILE, 328) << "print: " << '"' << name << '"' << " = " << '"' << variable->value << '"').Commit(LOG_MESSAGE);
     return true;
 }
 
@@ -135,13 +137,13 @@ bool ScriptTrigger::Ignore(String times, String line)
     key.Format("%i_%s", lineNumber, line.Text());
     if (!times.ScanInt(&limit))
         return false;
-    String& value = vars.GetOrCreate(key, true)->value;
-    if (!value.ScanInt(&count)) {
+    bool failed = !vars.GetOrCreate(key, true)->value.ScanInt(&count);
+    if (failed) {
         (GenErr(SOURCE_FILE, 413) << "ignore: could not convert var data to an integer for " << '"' << line << '"').Commit(LOG_MESSAGE);
         return false;
     }
     count++;
-    value.Format("%i", count);
+    vars.GetOrCreate(key, true)->value.Format("%i", count);
     if (count > limit) {
         AddScriptLine(line, 0);
         return true;
@@ -224,14 +226,16 @@ bool ScriptTrigger::GetFacingAngle(String actor, String other, int& angle)
     ScriptActor* to = scriptEngine.FindActor(other);
     if (!to)
         return false;
-    Entity* fromEntity = game->handles->Deref(from->entity);
+    Entity* fromEntity = game->GetHandles()->Deref(from->entity);
     if (!fromEntity)
         return false;
-    Entity* toEntity = game->handles->Deref(to->entity);
+    Entity* toEntity = game->GetHandles()->Deref(to->entity);
     if (!toEntity)
         return false;
-    Xform here(XformToWorld(*fromEntity->GetTransform()));
-    Xform there(XformToWorld(*toEntity->GetTransform()));
+    Xform here(*fromEntity->GetTransform());
+    here = XformToWorld(here);
+    Xform there(*toEntity->GetTransform());
+    there = XformToWorld(there);
     here.position.Y = 0.0f;
     there.position.Y = 0.0f;
     Vec3 way(there.position - here.position);
@@ -240,7 +244,7 @@ bool ScriptTrigger::GetFacingAngle(String actor, String other, int& angle)
     way.Y *= scale;
     way.Z *= scale;
     Vec3 ahead(here.GetAxisZ());
-    angle = asin(ahead.X * way.X + way.Y * 0.0f + ahead.Z * way.Z) * 57.29577951308232;
+    angle = acos(ahead.X * way.X + way.Y * 0.0f + ahead.Z * way.Z) * 57.29577951308232;
     return true;
 }
 
@@ -267,7 +271,7 @@ bool ScriptTrigger::IfNotFacing(String actor, String other, int angle, String li
 
 bool ScriptTrigger::IfClear(String zone, String line)
 {
-    PlayerRescueEnt* player = game->player;
+    PlayerRescueEnt* player = game->GetPlayer();
     MapZone* found = player->zones.FindZoneByName(zone);
     if (!found) {
         (GenErr(SOURCE_FILE, 637) << "Zone \"" << zone << "\" not found!").Commit(LOG_MESSAGE);
@@ -280,7 +284,7 @@ bool ScriptTrigger::IfClear(String zone, String line)
 
 bool ScriptTrigger::IfNotClear(String zone, String line)
 {
-    PlayerRescueEnt* player = game->player;
+    PlayerRescueEnt* player = game->GetPlayer();
     MapZone* found = player->zones.FindZoneByName(zone);
     if (!found) {
         (GenErr(SOURCE_FILE, 651) << "Zone \"" << zone << "\" not found!").Commit(LOG_MESSAGE);
@@ -300,7 +304,7 @@ Entity* ScriptTrigger::FindActorEntity(const String& name)
     ScriptActor* actor = scriptEngine.FindActor(actorName);
     if (!actor)
         return NULL;
-    return game->handles->Deref(actor->entity);
+    return game->GetHandles()->Deref(actor->entity);
 }
 
 bool ScriptTrigger::PlaySoundAtActor(ScriptActor* owner, String sound, String actor, int mode)
@@ -346,7 +350,7 @@ bool ScriptTrigger::StopSound(String sound)
 
 bool ScriptTrigger::Hint(float seconds, String text)
 {
-    ScriptActor* player = scriptEngine.FindActor("player");
+    ScriptActor* player = scriptEngine.FindActor("Player");
     if (!player)
         return false;
     String line(String().Format("hint %4.2f (%s)", seconds, text.Text()));
@@ -382,12 +386,12 @@ bool ScriptTrigger::SetLightTable(int type, String table)
         (GenErr(SOURCE_FILE, 269) << "TScriptTrigger::SetLightTable(): LightType must be between 1 and 19").Commit(LOG_MESSAGE);
         return false;
     }
-    ROCRender* render = game->render;
+    ROCRender* render = game->GetRender();
     if (!render->GetWorld())
         return false;
     if (table.Length() > LIGHT_TABLE_LENGTH)
         table = table.Left(LIGHT_TABLE_LENGTH);
-    render = game->render;
+    render = game->GetRender();
     geWorld_SetLTypeTable(render->GetWorld(), type, table.Text());
     return true;
 }
@@ -443,9 +447,9 @@ bool ScriptTrigger::ListVars()
 
 bool ScriptTrigger::PlayTestSoundAtPlayer(ScriptActor* owner, String sound, int mode)
 {
-    if (!game->player)
+    if (!game->GetPlayer())
         return false;
-    Vec3 place(game->player->GetTransform()->position);
+    Vec3 place(game->GetPlayer()->GetTransform()->position);
     (GenErr(SOURCE_FILE, 739) << testSoundCount++ << " :  Looping " << sound.EnclosedCopy('"', '"', true) << " (as ambient) at "
         << place).Commit(LOG_NOTE);
     (GenErr(SOURCE_FILE, 740) << " Paste this into your level script file -->  ambientsnd " << sound << " " << (int)place.X << " "
@@ -514,8 +518,8 @@ bool ScriptTrigger::LoadScriptFile(String name, bool setsOnly)
     if (file.fail() || !file.is_open())
         return false;
     ScriptTrigger script;
-    script.name = name;
     String line;
+    script.name = name;
     for (int number = 0; !file.eof(); number++) {
         line.ReadLine(file);
         if (line[0] == ';')

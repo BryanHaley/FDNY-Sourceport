@@ -52,17 +52,15 @@ String String::NextToken(bool quotes, const char** stops, const char* space)
 String String::NextTokenStopChars(bool quotes, const char* stops, const char* space)
 {
     char texts[50][2];
-    const char* list[51];
+    const char* list[50];
     int count = 0;
-    if (stops) {
-        for (; *stops; stops++) {
-            texts[count][0] = *stops;
-            texts[count][1] = 0;
-            list[count] = texts[count];
-            count++;
-            if (count >= 50)
-                ReportError(ERROR_CRITICAL, "Too many tokens -- rewrite me", "..\\BluelAPI/String/Rope.hxx", 338);
-        }
+    for (; stops && *stops; stops++) {
+        texts[count][0] = *stops;
+        texts[count][1] = 0;
+        list[count] = texts[count];
+        count++;
+        if (count >= 50)
+            ReportError(ERROR_CRITICAL, "Too many tokens -- rewrite me", "..\\BluelAPI/String/Rope.hxx", 338);
     }
     list[count] = NULL;
     return NextToken(quotes, list, space);

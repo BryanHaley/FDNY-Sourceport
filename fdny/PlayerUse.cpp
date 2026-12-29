@@ -28,7 +28,7 @@ void PlayerUse::AddTarget(UseTarget* target)
 void UseTarget::Register()
 {
     if (!registered) {
-        game->player->use.AddTarget(this);
+        game->GetPlayer()->use.AddTarget(this);
         registered = true;
     }
 }
@@ -40,8 +40,8 @@ void PlayerUse::RemoveTarget(UseTarget* target)
 
 void UseTarget::Unregister()
 {
-    if (registered && game && game->player) {
-        game->player->use.RemoveTarget(this);
+    if (registered && game && game->GetPlayer()) {
+        game->GetPlayer()->use.RemoveTarget(this);
         registered = false;
     }
 }
@@ -68,10 +68,10 @@ void PlayerUse::FindTarget()
     const float reach = 200.0f;
     current = -1;
     action.Clear();
-    Vec3 eye = game->player->mover.position;
     float best = 0.0f;
+    Vec3 eye = game->GetPlayer()->mover.position;
     UseAction found;
-    Vec3 along = game->player->mover.GetAxisZ();
+    Vec3 along = game->GetPlayer()->mover.GetAxisZ();
     for (int i = 0; i < targets.Count(); i++) {
         if (!targets[i])
             continue;
@@ -112,5 +112,10 @@ void PlayerUse::Update()
     icon.SetVisible(true);
     icon.animates = false;
     icon.animation->PlayFrom(0);
-    icon.SetRect(Rect(280, 365, 360, 445), 0);
+    Rect place;
+    place.Left = 280;
+    place.Top = 365;
+    place.Right = 360;
+    place.Bottom = 445;
+    icon.SetRect(place, 0);
 }

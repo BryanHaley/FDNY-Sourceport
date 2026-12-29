@@ -20,7 +20,7 @@ int TWriter_BlockFile::GetTag(const String& name)
     int at = name.Find("(", 0, true);
     if (at >= 0) {
         int tag;
-        String number = name.Mid(at, name.Length());
+        String number = name.Right(name.Length() - at);
         number.Trim();
         TrimToBrackets(number, "(", ")");
         number.ScanInt(&tag);
@@ -93,7 +93,7 @@ TWriter_BlockFile::TWriter_BlockFile(const String& fileName, const String& rootN
 {
     writer = new BlockFileWriter();
     this->fileName = fileName;
-    writer->Open(fileName);
+    writer->Open(this->fileName);
     writer->BeginBlock(GetTag(rootName));
 }
 

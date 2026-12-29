@@ -4,7 +4,7 @@
 #define SOURCE_FILE "sound\\SoundSystem.cpp"
 
 // Distances are doubled, and so is what they do
-#define DISTANCE_SCALE 2.0f
+static float distanceScale = 2.0f;
 #define NEAREST_AHEAD 10.0f
 
 HeldSound::HeldSound(SoundCue* cue, PlayMode mode)
@@ -63,8 +63,8 @@ void ROCSoundSystem::UpdateListener(const Xform& listener)
 
 void ROCSoundSystem::Update()
 {
-    TSoundEngine::Get()->SetRolloffFactor(DISTANCE_SCALE);
-    TSoundEngine::Get()->SetDistanceFactor(1.0 / DISTANCE_SCALE);
+    TSoundEngine::Get()->SetRolloffFactor(distanceScale);
+    TSoundEngine::Get()->SetDistanceFactor(1.0 / distanceScale);
     UpdateListener(listener);
     for (int i = 0; i < cues.Count(); i++) {
         if (cues[i] && cues[i]->is3D)
@@ -166,8 +166,8 @@ bool ROCSoundSystem::SoundExists(const char* name)
 ROCSoundSystem::ROCSoundSystem() : held(DeletePointer<HeldSound>)
 {
     holding = false;
-    TSoundEngine::Get()->SetRolloffFactor(DISTANCE_SCALE);
-    TSoundEngine::Get()->SetDistanceFactor(1.0 / DISTANCE_SCALE);
+    TSoundEngine::Get()->SetRolloffFactor(distanceScale);
+    TSoundEngine::Get()->SetDistanceFactor(1.0 / distanceScale);
     for (int i = 0; i < SOUND_TYPES; i++) {
         SetVolume(i, 1.0f);
         unmutedVolumes[i] = 1.0f;
@@ -208,7 +208,7 @@ void SoundCue::UpdatePosition()
     if (!position || !is3D)
         return;
     if (mode == PLAY_LOOP_AHEAD) {
-        Xform& listener = *game->sound->GetListener();
+        Xform& listener = *game->GetSound()->GetListener();
         float distance = listener.position.DistanceTo(*position);
         if (distance < NEAREST_AHEAD)
             distance = NEAREST_AHEAD;
@@ -222,21 +222,21 @@ void SoundCue::UpdatePosition()
 void SoundCue::Play(PlayMode mode)
 {
     if (mode != PLAY_LOOP || !IsPlaying())
-        game->sound->Play(this, mode);
+        game->GetSound()->Play(this, mode);
 }
 
 void SoundCue::PlayLoop()
 {
     if (!IsPlaying())
-        game->sound->Play(this, PLAY_LOOP);
+        game->GetSound()->Play(this, PLAY_LOOP);
 }
 
 void SoundCue::Unsubscribe()
 {
     channel.Stop();
     name.Release();
-    if (game && game->sound)
-        game->sound->Remove(this);
+    if (game && game->GetSound())
+        game->GetSound()->Remove(this);
 }
 
 SoundCue::~SoundCue()
@@ -251,7 +251,7 @@ void SoundCue::Subscribe(const String& name, const Vec3* position, int type)
     this->name = name;
     this->position = position;
     this->type = type;
-    game->sound->Add(this);
+    game->GetSound()->Add(this);
 }
 
 SoundCue::SoundCue()

@@ -6,7 +6,7 @@
 #define SOURCE_FILE "hose\\PlayerHoseEnt.cpp"
 #define LOG_NAME "PlayerHoseEnt: "
 
-enum { MAX_PATH_POINTS = 32, STREAM_SEGMENTS = 25, PLAYER_ACTOR = 10, SHADOW_BITMAP_FLAGS = 32 };
+enum { MAX_PATH_POINTS = 32, STREAM_SEGMENTS = 25, PLAYER_ACTOR = 10, SHADOW_BITMAP_FLAGS = GE_RENDER_DO_NOT_OCCLUDE_OTHERS };
 
 #define DRIVE_SPEED 500.0f
 
@@ -64,7 +64,7 @@ void PlayerHose::BuildPath()
     int count;
     for (count = 1; count < MAX_PATH_POINTS; count++) {
         HosePathPoint* next = points[count - 1]->next;
-        if (next == points[0])
+        if (points[0] == next)
             break;
         if (!next) {
             points[count - 1]->next = points[0];
@@ -77,9 +77,9 @@ void PlayerHose::BuildPath()
 
     // A point that looks at nothing looks where the one before it does
     float lookX = 0.0f;
+    path.Begin(count, 10, true);
     float lookY = 0.0f;
     float lookZ = 0.0f;
-    path.Begin(count, 10, true);
     for (int i = 0; i < count; i++) {
         HosePathPoint* point = points[i];
         if (!point->lookAt) {
@@ -103,7 +103,7 @@ void PlayerHose::Animate()
     model->position.Y = position.Y - PLAYER_HEIGHT;
     model->position.Z = position.Z;
     model->scale.Set(1.25f, 1.25f, 1.25f);
-    animationTime += frameDelta;
+    animationTime += gameClock.delta;
     if (state == DRIVING) {
         model->SetMotionByName("sprint");
         animationTime = model->AdvanceMotionTime(animationTime);
@@ -180,9 +180,9 @@ void PlayerHose::PostSpawn()
 {
     (GenErr(SOURCE_FILE, 338) << LOG_NAME << "Created PlayeHose Ent").Commit(LOG_MESSAGE);
     ScriptActor::Init("Player", GetHandle());
-    model->Init(game->render, 2, PLAYER_ACTOR, false);
+    model->Init(game->GetRender(), 2, PLAYER_ACTOR, false);
     model->parent = NULL;
-    model->looping = true;
+    model->alwaysDrawn = true;
 
     CamHoseSpawn* camera = new CamHoseSpawn;
     camera->target = GetHandle();
@@ -190,7 +190,7 @@ void PlayerHose::PostSpawn()
     lookAt.Set(0.0f, 0.0f, 0.0f);
     camera->lookAt = &lookAt;
     EntityCreateStruct* cameraSpawn = new EntityCreateStruct;
-    cameraSpawn->SetOwner(game->classes->Find(ClassKey("RCS_CamHose", 100)));
+    cameraSpawn->SetOwner(game->GetClasses()->Find(ClassKey("RCS_CamHose", 100)));
     cameraSpawn->id = 0;
     cameraSpawn->SetUserData(camera);
     Spawn(cameraSpawn);
@@ -212,13 +212,13 @@ void PlayerHose::PostSpawn()
     state = DRIVING;
     BuildPath();
     stream.Init(GetTransform(), STREAM_SEGMENTS, true);
-    hud.Init(game->render, this, &stream);
+    hud.Init(game->GetRender(), this, &stream);
 
     DouseHoseSpawn* douse = new DouseHoseSpawn;
-    douse->stream = &stream;
     EntityCreateStruct* douseSpawn = new EntityCreateStruct;
-    douseSpawn->SetOwner(game->classes->Find(ClassKey("RCS_DouseHose", 100)));
+    douseSpawn->SetOwner(game->GetClasses()->Find(ClassKey("RCS_DouseHose", 100)));
     douseSpawn->id = 0;
+    douse->stream = &stream;
     douseSpawn->SetUserData(douse);
     Spawn(douseSpawn);
 
@@ -238,7 +238,7 @@ void PlayerHose::PostSpawn()
 void PlayerHose::FightFires()
 {
     if ((developerMode && game->GetControls()->WasPressed("DBG_SKIP_HOTSPOT")) || (hotspot && hotspot->IsCleared())) {
-        session->players.current->stats.SubmitStat(
+        session->players.current->GetStats().SubmitStat(
             "Hotspot " + String().FormatInt(hotspotsReached), (int)((timeLimit - timeLeft) * 1000.0f));
         if (!nextHotspot) {
             Win();
@@ -252,7 +252,7 @@ void PlayerHose::FightFires()
         return;
     }
 
-    timeLeft -= frameDelta;
+    timeLeft -= gameClock.delta;
     if (timeLeft <= 0.0f) {
         Lose();
         hotspot->SetActive(false);
@@ -277,7 +277,7 @@ void PlayerHose::Drive()
         pathSpeed = -DRIVE_SPEED / path.length;
     else
         pathSpeed = DRIVE_SPEED / path.length;
-    pathTime += frameDelta * pathSpeed;
+    pathTime += gameClock.delta * pathSpeed;
     while (pathTime > 1.0)
         pathTime -= 1.0;
     while (pathTime < 0.0f)
@@ -304,21 +304,21 @@ void PlayerHose::Drive()
 
             // Stop right at it
             pathTime = passed->distance / path.length;
+            state = WAITING;
             path.EvalAt(pathTime, &place.X, &place.Z, &unused, &lookAt.X, &lookAt.Y, &lookAt.Z, &passed);
             hotspot = here;
-            pitchRange = here->point->pitchRange;
             nextHotspot = FindHotspot(here->point->nextHotspot);
-            state = WAITING;
             stream.maxThrust = hotspot->point->maxThrust;
+            pitchRange = here->point->pitchRange;
             hotspot->SetActive(true);
             hud.Bind(HOSE_HUD_HOTSPOT, hotspot);
 
             timeLimit = hotspot->point->timeLimit;
             int difficulty = session->players.current->difficulty;
             timeLimit *= difficulty == EASY ? 1.8 : difficulty == MEDIUM ? 1.3 : 1.0;
-            session->players.current->stats.RegisterStat("Hotspot " + String().FormatInt(hotspotsReached + 1),
+            session->players.current->GetStats().RegisterStat("Hotspot " + String().FormatInt(hotspotsReached + 1),
                 StatDef::TIME, StatDef::ALWAYS, 0, StatDef::LOWER, 0);
-            session->players.current->stats.SetStat("Hotspot " + String().FormatInt(hotspotsReached + 1),
+            session->players.current->GetStats().SetStat("Hotspot " + String().FormatInt(hotspotsReached + 1),
                 (int)(timeLimit * 1000.0f));
             hotspotsReached++;
         }
@@ -349,7 +349,7 @@ void PlayerHose::Tick()
     // A little above the floor
     shadow.GetTransform().position = GetTransform()->position;
     shadow.GetTransform().position.Y -= PLAYER_HEIGHT - 3.0f;
-    shadow.Render(game->render);
+    shadow.Render(game->GetRender());
 }
 
 PlayerHose::~PlayerHose()

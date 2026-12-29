@@ -1,5 +1,6 @@
 """Reading the two kinds of file the tools work with: the original's exe or DLL (Image) and the compiler's object
 files (Object)."""
+import collections
 import struct
 
 
@@ -60,6 +61,18 @@ class Image:
                 look, slot = look + 4, slot + 4
             at += 20
         return found
+
+    def relocations(self):
+        """{page: addresses in it that the loader changes}; empty for the exe, which has none"""
+        start, size = struct.unpack_from("<II", self.data, self.header + 24 + 96 + 40)
+        pages, at, end = collections.defaultdict(list), self.base + start, self.base + start + size
+        while size and at < end:
+            page, block = struct.unpack("<II", self.read(at, 8))
+            for word in struct.unpack(f"<{(block - 8) // 2}H", self.read(at + 8, block - 8)):
+                if word >> 12 == 3:
+                    pages[self.base + page >> 12].append(self.base + page + (word & 4095))
+            at += block
+        return pages
 
 
 class Section:

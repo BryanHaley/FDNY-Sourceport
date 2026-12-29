@@ -21,14 +21,14 @@ void PropModelEnt::Tick()
 
 bool PropModelEnt::IsShown()
 {
-    return model->motionEnabled;
+    return model->visible;
 }
 
 bool PropModelEnt::Show()
 {
     if (data->actor < 0)
         return false;
-    model->SetMotionEnabled(true);
+    model->SetVisible(true);
     return true;
 }
 
@@ -36,7 +36,7 @@ bool PropModelEnt::Hide()
 {
     if (data->actor < 0)
         return false;
-    model->SetMotionEnabled(false);
+    model->SetVisible(false);
     return true;
 }
 
@@ -69,8 +69,8 @@ void PropModelEnt::Touch(Entity* other)
     float reach = data->radius + bounds->radius;
     if ((bounds->center - position).LengthSquared() > reach * reach)
         return;
-    ROCRender* render = game->render;
-    if (roc_PointMightBeVisible(render, position))
+    ROCRender* render = game->GetRender();
+    if (MightBeVisible(render, position))
         touching.Add(other->GetHandle());
 }
 
@@ -87,11 +87,12 @@ void PropModelEnt::PostSpawn()
     ScriptActor::Init(data->name, GetHandle());
     useMode = NOT_USABLE;
     if (data->actor >= 0) {
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         model->Init(render, 2, data->actor, false);
         model->scale.Set(1, 1, 1);
         model->parent = this;
-        data->rotation = HoursToDegrees(-data->rotation) - 90.0;
+        double turns = -data->rotation * (1.0 / 12);
+        data->rotation = turns * 360.0 - 90.0;
         data->pitch *= -90.0f;
         model->RotateY(data->rotation);
         model->TurnX(data->pitch);
@@ -120,8 +121,8 @@ void PropModelEnt::OnQueueEmpty()
     events.Dispatch(this, touching);
     if (useMode != NOT_USABLE) {
         if (touching.GetNthEntered(0)) {
-            if (!game->player->IsHoseDeployed())
-                game->player->hud.ShowMissionText(3.5f, "Find a hose to attach to this valve!");
+            if (!game->GetPlayer()->IsHoseDeployed())
+                game->GetPlayer()->hud.ShowMissionText(3.5f, "Find a hose to attach to this valve!");
             Register();
         } else if (touching.GetNthLeft(0)) {
             UseTarget::Unregister();
@@ -134,7 +135,7 @@ void PropModelEnt::OnQueueEmpty()
 void PropModelEnt::OnUsed(int action)
 {
     if (useMode == VALVE) {
-        game->player->UseValve(this, action);
+        game->GetPlayer()->UseValve(this, action);
         if (action == USE_DISCONNECT_HOSE)
             return;
     }
@@ -157,7 +158,7 @@ int PropModelEnt::GetUseTarget(RegionRef& region)
     }
     region = &this->region;
     if (useMode == VALVE)
-        return game->player->CanUseValve(this, region);
+        return game->GetPlayer()->CanUseValve(this, region);
     return USE_OBJECT;
 }
 

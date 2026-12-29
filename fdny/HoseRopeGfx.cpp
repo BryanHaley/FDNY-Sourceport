@@ -31,7 +31,7 @@ float FeetToUnits(float feet)
 bool HoseWorldCollider::Clip(const Vec3& from, const Vec3& to, Vec3& hit, Vec3& normal)
 {
     Vec3 start(from);
-    return roc_SweepWorldBox(start, to, 15.0f, &hit, &normal);
+    return SweepBox(start, to, 15.0f, &hit, &normal);
 }
 
 void HoseRope::SetLengthInFeet(float feet)
@@ -55,9 +55,11 @@ HoseRopeGfx::HoseRopeGfx()
     SetGravity(Vec3(0.0f, -5000.0f, 0.0f));
     SetMass(1.0f);
     SetCollider(new HoseWorldCollider);
-    SetNodeCount((int)(240.0f / segmentLength));
+    SetNodeCount((int)(240.0f / GetSegmentLength()));
 }
 
+// How deep calls are written in place, as in the original
+#pragma inline_depth(1)
 void HoseRopeGfx::RebuildTubes()
 {
     tube.Reset();

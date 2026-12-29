@@ -76,6 +76,8 @@ public:
     ~MenuManager();
 
     void Create() {}
+    int GetPriority() const { return 1; }
+    void Draw();
     void Init(GameSession* session);
     void Activate();
     void TeardownToLoading();

@@ -73,7 +73,8 @@ void TWriter_Text::Write(unsigned int value, const String& name)
 void TWriter_Text::Write(float value, const String& name)
 {
     WRITE_HEADER("FLOAT");
-    out << String().Format("%g", value) << NewLine;
+    String text(String().Format("%g", value));
+    out << text << NewLine;
 }
 
 void TWriter_Text::Write(double value, const String& name)

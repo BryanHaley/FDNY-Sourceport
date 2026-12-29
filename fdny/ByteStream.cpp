@@ -105,16 +105,21 @@ void ByteStream::Seek(int position)
     ReportError("seek() not implemented", SOURCE_FILE, 59);
 }
 
+// Memory for the length of a function
+struct ScopedBuffer {
+    ScopedBuffer(int size) { data = (char*)malloc(size); }
+    ~ScopedBuffer() { free(data); }
+
+    char* data;
+};
+
 bool ByteStream::TryConsumeBytes(const void* expected, int count)
 {
     int position = GetPosition();
-    char* data = (char*)malloc(count);
-    if (Read(data, count) == count && memcmp(data, expected, count) == 0) {
-        free(data);
+    ScopedBuffer read(count);
+    if (Read(read.data, count) == count && memcmp(read.data, expected, count) == 0)
         return true;
-    }
     Seek(position);
-    free(data);
     return false;
 }
 
@@ -136,7 +141,8 @@ String MallocStream::GetName()
 
 void FormatterStream::Write(const void* data, int size)
 {
-    if (lineEnds != LINES_NONE && lineEnds != LINES_DOS) {
+    bool unchanged = lineEnds != LINES_NONE && lineEnds != LINES_DOS;
+    if (unchanged) {
         stream->Write(data, size);
         return;
     }

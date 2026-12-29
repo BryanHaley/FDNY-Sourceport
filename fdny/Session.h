@@ -68,6 +68,7 @@ public:
         int difficulty = players.current->difficulty;
         return difficulty == EASY ? easy : difficulty == MEDIUM ? medium : hard;
     }
+    TickList* GetTicks() { return &ticks; }
     void SetMusicVolume(float before, float volume);
     void SetSfxVolume(float before, float volume);
 

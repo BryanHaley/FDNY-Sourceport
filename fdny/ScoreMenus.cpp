@@ -57,12 +57,12 @@ void MenuScreen_List::ShowLevel()
     int i;
     for (i = 0; i < players.Count(); i++) {
         TPlayerInfo* player = players[i];
-        TLevelScore* score = player->FindScore(level->name);
+        TLevelScore* score = player->FindScore(level->title);
         if (!score)
             continue;
-        for (NameTreeIter<StatDef> stat(&score->stats.stats); !stat.AtEnd(); stat.Next()) {
+        for (NameTreeIter<StatDef> stat(&score->GetStats().stats); !stat.AtEnd(); stat.Next()) {
             StatDef& mine = stat.Value();
-            if (mine.displayIndex < names.Count() && names[mine.displayIndex])
+            if (names.Count() > mine.displayIndex && names[mine.displayIndex])
                 *names[mine.displayIndex] = mine.name;
             else
                 names.Put(new String(mine.name), mine.displayIndex);
@@ -97,7 +97,7 @@ void MenuScreen_List::ShowLevel()
         for (row = 0; row < scores->Count() && row < SCORES_A_STAT; row++) {
             BestScore* score = (*scores)[row];
             String player(score->player->name);
-            RichText_StripCaretParenTags(player);
+            StripLinks(player);
             if (row == 1) {
                 player = "^(192,192,192)" + player;
                 length = SCORE_LINE_LENGTH + 14;
@@ -154,14 +154,14 @@ void MenuScreen_LevelResults::Draw()
     titleLabel.Render();
     nameLabel.Render();
     if (counting) {
-        float part = (gameTimeMs - countStart) * COUNT_SPEED;
+        float part = (gameClock.time - countStart) * COUNT_SPEED;
         if (part > 1) {
             part = 1;
             counting = false;
             countSound.Stop();
             doneSound.Play(PLAY_ONCE);
         }
-        statsLabel.SetTextLayout(session->players.current->stats.BuildStatSheetText(part), statsPlace, ALIGN_NEAR, ALIGN_NEAR);
+        statsLabel.SetTextLayout(session->players.current->GetStats().BuildStatSheetText(part), statsPlace, ALIGN_NEAR, ALIGN_NEAR);
     }
     statsLabel.Render();
 }
@@ -175,15 +175,15 @@ void MenuScreen_LevelResults::OnActivate(bool active)
         return;
     }
     menus->SetFigure(FIGURE_RIGHT, String("idle"), true, 0);
-    TLevelInfo* level = session->levels.FindByIndex(session->players.current->current);
+    TLevelInfo* level = session->levels.FindByIndex(session->players.current->GetCurrent());
     if (level) {
         String title("^(255, 192, 0)");
         title += level->title;
         titleLabel.SetText(title, titlePlace, ALIGN_CENTER, ALIGN_CENTER);
         nameLabel.SetText(session->players.current->name, namePlace, ALIGN_CENTER, ALIGN_CENTER);
-        statsLabel.SetTextLayout(session->players.current->stats.BuildStatSheetText(0), statsPlace, ALIGN_NEAR, ALIGN_NEAR);
+        statsLabel.SetTextLayout(session->players.current->GetStats().BuildStatSheetText(0), statsPlace, ALIGN_NEAR, ALIGN_NEAR);
         counting = true;
-        countStart = gameTimeMs;
+        countStart = gameClock.time;
         countSound.PlayLoop();
     }
 }
@@ -195,13 +195,13 @@ void MenuScreen_LevelResults::OnClick(int id)
         menus->PushNavStack(MENU_MAIN);
         menus->GotoScreen(MENU_PLAYERS);
     } else if (id == RESULTS_NEXT) {
-        int level = session->players.current->current + 1;
+        int level = session->players.current->GetCurrent() + 1;
         TLevelInfo* next = session->levels.FindByIndex(level);
         if (!next) {
             // That was the last level
             countSound.Stop();
             doneSound.Stop();
-            session->SetMusicVolume(cvar_musicVolume, 0);
+            session->SetMusicVolume(musicVolume, 0);
             PlayFullscreenMovie(GetForegroundWindow(), GetFolder(currentFolder) + "Data\\Movies\\End.avi");
             session->SetMusicVolume(0, 0.5f);
             menus->ClearNavStack();
@@ -237,7 +237,7 @@ MenuScreen_LevelResults::MenuScreen_LevelResults(MenuManager* menus) : MenuScree
     statsPlace.Bottom += 60;
     statsPlace.Left = 100;
     statsPlace.Right = 640;
-    statsPlace.Bottom = 480;
     countSound.Subscribe(String("MenuCountBeep"), NULL, SOUND_MENU);
     doneSound.Subscribe(String("Explodesmall"), NULL, SOUND_MENU);
+    statsPlace.Bottom = 480;
 }

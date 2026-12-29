@@ -16,7 +16,7 @@ bool ScriptActor::CancelDelay()
 
 bool ScriptActor::Delay(float seconds)
 {
-    resumeTime = gameTimeMs + seconds * 1000.0f;
+    resumeTime = gameClock.time + seconds * 1000.0f;
     state = ACTOR_WAITING;
     return true;
 }
@@ -229,7 +229,7 @@ bool ScriptActor::FireEvent(String message)
 void ScriptActor::Tick()
 {
     if (state == ACTOR_WAITING) {
-        if (gameTimeMs >= resumeTime)
+        if (gameClock.time >= resumeTime)
             state = ACTOR_READY;
     } else {
         OnQueueEmpty();

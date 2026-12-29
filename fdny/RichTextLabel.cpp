@@ -1,10 +1,22 @@
 #include "ScreenMetrics.h"
 #include "Window.h"
 
+// How deep calls are written in place, as in the original
+#pragma inline_depth(3)
+
+#define ALL_CHARACTERS "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789~!@#$%^&*()_+|`-=\\{}:\"<>?[];',./"
+
+HudFontDesc hudFonts[LAST_FONT] = {
+    HudFontDesc(ALL_CHARACTERS, 8, 12, 0, 1019),
+    HudFontDesc(ALL_CHARACTERS, 16, 24, 4, 1020),
+    HudFontDesc("0123456789:", 32, 43, 0, 11),
+    HudFontDesc(ALL_CHARACTERS, 8, 14, 1, 64000),
+};
+
 enum {
     LABEL_PRIORITY = 11000,
-    LABEL_RENDER = 0x36,
-    LABEL_RENDER_SHARP = 0x100,
+    LABEL_RENDER = GE_RENDER_LAST | GE_RENDER_ALPHA | GE_RENDER_DO_NOT_OCCLUDE_SELF | GE_RENDER_DO_NOT_OCCLUDE_OTHERS,
+    LABEL_RENDER_SHARP = GE_RENDER_NO_FILTER,
 };
 
 inline float AtMost(float x, float most)
@@ -57,7 +69,7 @@ void RichTextLabel::Init(int font, bool addToRender, int bitmap)
     }
     priority = LABEL_PRIORITY;
     if (addToRender)
-        game->render->AddRenderable(this, 0);
+        game->GetRender()->AddRenderable(this, 0);
     alphaSet = false;
     shown = true;
 }
@@ -97,7 +109,7 @@ void RichTextLabel::DrawGlyphQuad(const Point& at, char c)
     corners[2].y = font->height * scaleY + corners[0].y;
     corners[3].x = corners[0].x;
     corners[3].y = font->height * scaleY + corners[0].y;
-    for (i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++) {
         corners[i].r = color.r;
         corners[i].g = color.g;
         corners[i].b = color.b;
@@ -117,8 +129,8 @@ void RichTextLabel::DrawGlyphQuad(const Point& at, char c)
     corners[2].v = places[2].Y;
     corners[3].u = places[3].X;
     corners[3].v = places[3].Y;
-    bool sharp = scaleX == 1.0 && scaleY == 1.0 && screenViewport.width == 640;
-    geEngine_RenderPoly(game->render->window->engine, corners, 4, picture, (sharp ? LABEL_RENDER_SHARP : 0) | LABEL_RENDER);
+    ROCRender* render = game->GetRender();
+    geEngine_RenderPoly(render->window->engine, corners, 4, picture, ((scaleX == 1.0f && scaleY == 1.0 && screenViewport.width == 640) ? LABEL_RENDER_SHARP : 0) | LABEL_RENDER);
 }
 
 int RichTextLabel::MeasureLineWidth(String line)
@@ -177,7 +189,7 @@ String RichTextLabel::TakeWrappedLine(String& text, int width)
     return result;
 }
 
-void RichText_StripCaretParenTags(String& text)
+void StripLinks(String& text)
 {
     int from = text.Find("^(", 0, true);
     while (from >= 0) {
@@ -191,15 +203,15 @@ void RichText_StripCaretParenTags(String& text)
 
 void RichTextLabel::Render()
 {
-    if (!game->render || lines.Count() == 0 || !shown)
+    if (!game->GetRender() || lines.Count() == 0 || !shown)
         return;
     if (animation) {
         if (animates)
             animation->AdvanceSpawn();
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         picture = animation->GetCurrentBitmap(render);
     } else if (!picture) {
-        picture = game->render->GetTexture(bitmap, 1);
+        picture = game->GetRender()->GetTexture(bitmap, 1);
     }
     if (!picture)
         return;
@@ -233,8 +245,8 @@ void RichTextLabel::Render()
         if (!alphaSet)
             animation->EvalAlphaRamp(alpha, nextAlpha);
     }
-    at.x = 0;
     at.y = 0;
+    at.x = 0;
     int nextColor = 0;
     for (int i = 0; i < lines.Count(); i++) {
         int x;
@@ -329,8 +341,8 @@ RichTextLabel::~RichTextLabel()
 {
     if (animation)
         delete animation;
-    if (game && game->render)
-        game->render->RemoveRenderable(this);
+    if (game && game->GetRender())
+        game->GetRender()->RemoveRenderable(this);
 }
 
 void RichTextLabel::Clear()

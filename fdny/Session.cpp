@@ -10,6 +10,8 @@
 
 #define QUIETER 0.3f
 
+GameSession* session;
+
 static bool escapeHeld;
 
 void GameSession::Register(Entity* entity)
@@ -45,11 +47,10 @@ void GameSession::SetResult(bool finished)
 TLevelInfo* GameSession::FindNextLevel()
 {
     if (!currentLevel)
-        return NULL;
-    int next = currentLevel->next;
-    if (next < 0)
-        return NULL;
-    return levels.FindByIndex(next);
+        return currentLevel;
+    else if (currentLevel->next < 0)
+        return currentLevel;
+    return levels.FindByIndex(currentLevel->next);
 }
 
 void GameSession::OnKey(int key, bool down)
@@ -86,35 +87,37 @@ void GameSession::SetMusicVolume(float before, float volume)
 
 void GameSession::RegisterEntityClasses()
 {
-    game->classes->AddChild(new BlinkLightEnt_Class);
-    game->classes->AddChild(new BModelEnt_Class);
-    game->classes->AddChild(new BoundsTriggerEnt_Class);
-    game->classes->AddChild(new PropModelEnt_Class);
-    game->classes->AddChild(new MiscEmitterEnt_Class);
-    game->classes->AddChild(new PlayerHoseEnt_Class);
-    game->classes->AddChild(new CamHoseEnt_Class);
-    game->classes->AddChild(new DouseHoseEnt_Class);
-    game->classes->AddChild(new WindowFire_Class);
-    game->classes->AddChild(new PlayerRescueEnt_Class);
-    game->classes->AddChild(new CamRescueEnt_Class);
-    game->classes->AddChild(new FireRescueEnt_Class);
-    game->classes->AddChild(new VictimRescueEnt_Class);
-    game->classes->AddChild(new VictimAltSpotEnt_Class);
-    game->classes->AddChild(new PathPointEnt_Class);
-    game->classes->AddChild(new EscapeArrowEnt_Class);
+    game->GetClasses()->AddChild(new BlinkLightEnt_Class);
+    game->GetClasses()->AddChild(new BModelEnt_Class);
+    game->GetClasses()->AddChild(new BoundsTriggerEnt_Class);
+    game->GetClasses()->AddChild(new PropModelEnt_Class);
+    game->GetClasses()->AddChild(new MiscEmitterEnt_Class);
+    game->GetClasses()->AddChild(new PlayerHoseEnt_Class);
+    game->GetClasses()->AddChild(new CamHoseEnt_Class);
+    game->GetClasses()->AddChild(new DouseHoseEnt_Class);
+    game->GetClasses()->AddChild(new WindowFire_Class);
+    game->GetClasses()->AddChild(new PlayerRescueEnt_Class);
+    game->GetClasses()->AddChild(new CamRescueEnt_Class);
+    game->GetClasses()->AddChild(new FireRescueEnt_Class);
+    game->GetClasses()->AddChild(new VictimRescueEnt_Class);
+    game->GetClasses()->AddChild(new VictimAltSpotEnt_Class);
+    game->GetClasses()->AddChild(new PathPointEnt_Class);
+    game->GetClasses()->AddChild(new EscapeArrowEnt_Class);
 }
 
 EntClassRegistrar* RefListTable::Find(const ClassKey& key)
 {
-    if (!lists[key.hash])
+    int list = key.hash;
+    if (!lists[list])
         return NULL;
-    if (lists[key.hash]->Count() == 1) {
-        if (*lists[key.hash]->GetFirst()->key == key)
-            return lists[key.hash]->GetFirst()->item;
-        return NULL;
+    if (lists[list]->Count() == 1) {
+        if (*lists[list]->GetFirst()->key == key)
+            return lists[list]->GetFirst()->item;
+        else
+            return NULL;
     }
-    lists[key.hash]->Rewind();
-    while (Entry* entry = lists[key.hash]->Next()) {
+    lists[list]->Rewind();
+    while (Entry* entry = lists[list]->Next()) {
         if (*entry->key == key)
             return entry->item;
     }
@@ -123,14 +126,14 @@ EntClassRegistrar* RefListTable::Find(const ClassKey& key)
 
 void RenderWorld()
 {
-    game->render->RenderFrame(NULL);
+    game->GetRender()->RenderFrame(NULL);
 }
 
 void GameSession::SetSfxVolume(float before, float volume)
 {
-    game->sound->SetVolume(SOUND_WORLD, volume);
-    game->sound->SetVolume(SOUND_PLAYER, (quiet ? QUIETER : 1.0f) * volume);
-    game->sound->SetVolume(SOUND_MENU, volume);
+    game->GetSound()->SetVolume(SOUND_WORLD, volume);
+    game->GetSound()->SetVolume(SOUND_PLAYER, (quiet ? QUIETER : 1.0f) * volume);
+    game->GetSound()->SetVolume(SOUND_MENU, volume);
 }
 
 void GameSession::Flush()
@@ -147,11 +150,11 @@ void GameSession::Flush()
     renders.MoveTo(deletions);
     renders.Clear();
     deletions->Send(0, 0);
-    game->classes->ResetIter();
-    game->render->FlushWorld();
+    game->GetClasses()->OnLevelEnd();
+    game->GetRender()->FlushWorld();
     scriptEngine.Reset();
     currentLevel = NULL;
-    (GenErr(SOURCE_FILE, 240) << "Available Entity handles: " << game->handles->free.Count()).Commit(LOG_MESSAGE);
+    (GenErr(SOURCE_FILE, 240) << "Available Entity handles: " << game->GetHandles()->free.Count()).Commit(LOG_MESSAGE);
 }
 
 void GameSession::FlushAndSaveProfiles()
@@ -197,7 +200,7 @@ void DebugKeys::Update()
     if (renderStatsPressed) {
         if (!renderStatsHeld) {
             showRenderStats = !showRenderStats;
-            geEngine_EnableFrameRateCounter(game->render->window->engine, showRenderStats);
+            geEngine_EnableFrameRateCounter(game->GetRender()->window->engine, showRenderStats);
         }
         renderStatsHeld = true;
     } else {
@@ -205,8 +208,8 @@ void DebugKeys::Update()
     }
     if (showFrameRate) {
         int width, height;
-        game->render->window->GetSize(&width, &height);
-        geEngine_Printf(game->render->window->engine, 10, height - 30, "%4.2f", gameClock.averageFps);
+        game->GetRender()->window->GetSize(&width, &height);
+        geEngine_Printf(game->GetRender()->window->engine, 10, height - 30, "%4.2f", gameClock.averageFps);
     }
 }
 
@@ -214,18 +217,18 @@ void GameSession::SetAudioState(int state, const String& musicName)
 {
     if (state == AUDIO_MENU) {
         music.Pause();
-        if (cvar_musicVolume > 0.1)
+        if (musicVolume > 0.1)
             menuMusic.Resume();
-        game->sound->PauseLoops();
-        game->sound->Mute(SOUND_PLAYER, true);
-        game->sound->Mute(SOUND_WORLD, true);
+        game->GetSound()->PauseLoops();
+        game->GetSound()->Mute(SOUND_PLAYER, true);
+        game->GetSound()->Mute(SOUND_WORLD, true);
     } else if (state == AUDIO_LEVEL) {
         menuMusic.Pause();
-        if (cvar_musicVolume > 0.1)
+        if (musicVolume > 0.1)
             music.Resume();
-        game->sound->ResumeLoops();
-        game->sound->Mute(SOUND_PLAYER, false);
-        game->sound->Mute(SOUND_WORLD, false);
+        game->GetSound()->ResumeLoops();
+        game->GetSound()->Mute(SOUND_PLAYER, false);
+        game->GetSound()->Mute(SOUND_WORLD, false);
     } else if (state == AUDIO_NEW_LEVEL) {
         music.Stop();
         if (musicSample) {
@@ -236,38 +239,38 @@ void GameSession::SetAudioState(int state, const String& musicName)
             musicSample = new TSoundSample;
             musicSample->Load("Data\\snd\\music\\" + musicName, false);
             music = musicSample->Play(true, true);
-            music.SetVolume(cvar_musicVolume);
-            if (cvar_musicVolume > 0.1)
+            music.SetVolume(musicVolume);
+            if (musicVolume > 0.1)
                 music.Resume();
         }
         menuMusic.Pause();
-        game->sound->ResumeLoops();
-        game->sound->Mute(SOUND_PLAYER, false);
-        game->sound->Mute(SOUND_WORLD, false);
-        SetSfxVolume(cvar_sfxVolume, cvar_sfxVolume);
-        game->sound->PlayHeld();
+        game->GetSound()->ResumeLoops();
+        game->GetSound()->Mute(SOUND_PLAYER, false);
+        game->GetSound()->Mute(SOUND_WORLD, false);
+        SetSfxVolume(sfxVolume, sfxVolume);
+        game->GetSound()->PlayHeld();
     } else if (state == AUDIO_LEVEL_OVER) {
         music.Stop();
         if (musicSample) {
             delete musicSample;
             musicSample = NULL;
         }
-        game->sound->Mute(SOUND_WORLD, true);
-        game->sound->StopLoops();
+        game->GetSound()->Mute(SOUND_WORLD, true);
+        game->GetSound()->StopLoops();
     } else if (state == AUDIO_QUIET) {
         quiet = true;
-        game->sound->SetVolume(SOUND_WORLD, cvar_sfxVolume * QUIETER);
-        music.SetVolume(cvar_musicVolume * QUIETER);
+        game->GetSound()->SetVolume(SOUND_WORLD, sfxVolume * QUIETER);
+        music.SetVolume(musicVolume * QUIETER);
     } else if (state == AUDIO_LOUD) {
         quiet = false;
-        game->sound->SetVolume(SOUND_PLAYER, cvar_sfxVolume);
-        game->sound->SetVolume(SOUND_WORLD, cvar_sfxVolume);
-        music.SetVolume(cvar_musicVolume);
+        game->GetSound()->SetVolume(SOUND_PLAYER, sfxVolume);
+        game->GetSound()->SetVolume(SOUND_WORLD, sfxVolume);
+        music.SetVolume(musicVolume);
     } else if (state == AUDIO_MENU_MUSIC && levels.menuMusic.Length() != 0) {
         menuMusicSample.Load("Data\\snd\\music\\" + levels.menuMusic, false);
         menuMusic = menuMusicSample.Play(true, true);
-        menuMusic.SetVolume(cvar_musicVolume);
-        if (cvar_musicVolume > 0.1)
+        menuMusic.SetVolume(musicVolume);
+        if (musicVolume > 0.1)
             menuMusic.Resume();
     }
 }
@@ -277,7 +280,7 @@ void GameSession::LoadLevel(TLevelInfo* info)
     (GenErr(SOURCE_FILE, 245) << "\n\n!!-- TEverGame: Loading level \"" << info->title << "\" --!!").Commit(LOG_MESSAGE);
     currentLevel = info;
     loading = LEVEL_LOADING;
-    game->sound->HoldSounds();
+    game->GetSound()->HoldSounds();
     Flush();
     if (info->enabled)
         players.current->ResetStats(info->resources.Find("rescue", 0, true) >= 0);
@@ -289,9 +292,11 @@ void GameSession::LoadLevel(TLevelInfo* info)
     scriptEngine.RunLevelScript((info->name + ".bsp").Text(), true);
 
     EntityCreateStruct* world = new EntityCreateStruct;
-    world->owner = game->classes->Find(ClassKey("World", 100));
+    ClassKey key;
+    key.Set("World", 100);
+    world->owner = game->GetClasses()->Find(key);
     world->id = 10001;
-    String name(GetLevelPath(info->name));
+    String name = info->GetMapPath();
     char* userData = new char[name.Length() + 1];
     CopyText(userData, name.Text(), name.Length() + 1);
     world->SetUserData(userData);
@@ -301,9 +306,9 @@ void GameSession::LoadLevel(TLevelInfo* info)
     }
     game->spawns->Append(world, true);
     quiet = false;
-    game->sound->SetVolume(SOUND_PLAYER, cvar_sfxVolume);
-    game->sound->SetVolume(SOUND_WORLD, cvar_sfxVolume);
-    music.SetVolume(cvar_musicVolume);
+    game->GetSound()->SetVolume(SOUND_PLAYER, sfxVolume);
+    game->GetSound()->SetVolume(SOUND_WORLD, sfxVolume);
+    music.SetVolume(musicVolume);
     result = RESULT_NONE;
 }
 
@@ -323,7 +328,7 @@ void GameSession::RunFrame()
     if (developerMode)
         debugKeys.Update();
     RunLists();
-    game->render->RenderFrame(NULL);
+    game->GetRender()->RenderFrame(NULL);
     if (loading == LEVEL_LOADED) {
         if (currentLevel)
             SetAudioState(AUDIO_NEW_LEVEL, currentLevel->music);
@@ -353,12 +358,12 @@ void GameSession::Init()
     deletions = new EntityDeleteList;
     spawns = new EntitySpawnList;
     game->sound = sound;
-    game->handles = handles;
     game->classes = classes;
     game->messages = messages;
     game->deletions = deletions;
     game->spawns = spawns;
-    game->classes->AddChild(new WorldEntity_Class);
+    game->handles = handles;
+    game->GetClasses()->AddChild(new WorldEntity_Class);
     RegisterEntityClasses();
     ROCResourceParser parser;
     parser.ParseFile("data\\resdefs\\sound.rrf");
@@ -393,7 +398,7 @@ GameSession::~GameSession()
     renders.ClearOwned();
     delete deletions;
     delete spawns;
-    delete game->render;
+    delete game->GetRender();
     session = NULL;
     delete musicSample;
 }

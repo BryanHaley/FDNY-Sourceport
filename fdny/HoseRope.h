@@ -41,6 +41,7 @@ public:
 
     void Append(HoseNode* node);
     void Clear();
+    HoseNode* GetLast() { return last; }
 
     HoseNode* first;
     HoseNode* last;
@@ -65,6 +66,7 @@ public:
     void SetLengthInFeet(float feet);
 
     int GetNodeCount() { return nodes.count; }
+    float GetSegmentLength() { return segmentLength; }
     float GetFullLength() { return nodes.count * segmentLength; }
     // How much of it is laid out
     float GetLength();

@@ -5,7 +5,6 @@
 
 VictimAltSpotEnt::VictimAltSpotEnt(EntityCreateStruct* spawn) : Entity(spawn)
 {
-    this->spawn = 0;
     spawn->ValidateUserData((void*&)this->spawn, sizeof(VictimAltSpotSpawn));
 }
 

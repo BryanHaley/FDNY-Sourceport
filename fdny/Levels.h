@@ -14,12 +14,15 @@ public:
     int x, y;
 };
 
+String GetLevelPath(const String& name);
+
 // What the level list says about one level
 class TLevelInfo {
 public:
     TLevelInfo();
 
     String LoadBriefing();
+    String GetMapPath() { return GetLevelPath(name); }
     String GetBriefingPicture();
 
     String name;
@@ -47,4 +50,3 @@ public:
 };
 
 void DeleteLevelInfo(void* info, void* context);
-String GetLevelPath(const String& name);

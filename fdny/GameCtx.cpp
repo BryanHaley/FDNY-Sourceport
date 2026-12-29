@@ -1,5 +1,7 @@
 #include "Session.h"
 
+GameCtx* game;
+
 GameCtx::GameCtx()
 {
     game = this;

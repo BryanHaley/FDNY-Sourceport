@@ -70,7 +70,7 @@ public:
             SetCount(i + 1);
         CheckIndex(i);
     }
-    __declspec(noinline) void KeepElsewhere(T* item) { AddOrReuse(item); }
+    void KeepElsewhere(T* item) { AddOrReuse(item); }
     void Put(T* item, int i)
     {
         Grow(i);
@@ -191,7 +191,7 @@ NOINLINE void PtrArray<T>::Insert(T* item, int at)
         if (items[i] == 0)
             break;
     }
-    if (i == count)
+    if (i >= count)
         SetCount(count + 1);
     for (; i > at; i--)
         items[i] = items[i - 1];

@@ -5,6 +5,8 @@
 
 #define SOURCE_FILE "script\\scriptengine.cpp"
 
+ScriptEngine scriptEngine;
+
 void TouchEvents::AddMessages(int list, char* a, char* b, char* c, char* d, char* e, char* f, char* g, char* h, char* i, char* j)
 {
     char* texts[10] = {a, b, c, d, e, f, g, h, i, j};

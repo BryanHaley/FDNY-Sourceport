@@ -26,7 +26,7 @@ void ParticleNode::PlayFrom(int frame)
     WrapKeyIndex(this->frame);
     nextFrame = this->frame + 1;
     WrapKeyIndex(nextFrame);
-    frameStart = gameTimeMs;
+    frameStart = gameClock.time;
 }
 
 void ParticleNode::Reset()
@@ -61,7 +61,7 @@ Vec3& ParticleNode::EvalColorRamp()
         return (*curve)[frame]->color;
     float blend;
     if (!IsZero((*curve)[frame]->seconds)) {
-        unsigned int now = gameTimeMs;
+        unsigned int now = gameClock.time;
         blend = (now - frameStart) / ((*curve)[frame]->seconds * slowness * 1000.0f);
     } else {
         blend = 0.0f;
@@ -74,7 +74,7 @@ Vec3& ParticleNode::EvalColorNext()
 {
     if (!(flags & ANIM_BLEND_COLOR))
         return (*curve)[nextFrame]->color;
-    unsigned int now = gameTimeMs;
+    unsigned int now = gameClock.time;
     float blend = (now - frameStart) / ((*curve)[frame]->seconds * slowness * 1000.0f);
     color = (*curve)[frame]->color * (1.0f - blend) + (*curve)[nextFrame]->color * blend;
     return color;
@@ -84,8 +84,8 @@ Vec3& ParticleNode::EvalColorNext()
 void ParticleNode::AdvanceSpawn()
 {
     int end = frameStart + (*curve)[frame]->seconds * slowness * 1000.0f;
-    if (end <= gameTimeMs) {
-        frameStart = gameTimeMs;
+    if (end <= gameClock.time) {
+        frameStart = gameClock.time;
         frame++;
         if (WrapKeyIndex(frame) && flags & ANIM_STOP_AT_END)
             playing = false;
@@ -99,7 +99,7 @@ void ParticleNode::EvalAlphaRamp(unsigned char& current, unsigned char& next)
     current = (*curve)[frame]->alpha * 255.0f;
     next = (*curve)[nextFrame]->alpha * 255.0f;
     if (flags & (ANIM_CROSSFADE | ANIM_BLEND_ALPHA)) {
-        unsigned int now = gameTimeMs;
+        unsigned int now = gameClock.time;
         float blend = (now - frameStart) / ((*curve)[frame]->seconds * slowness * 1000.0f);
         if (flags & ANIM_CROSSFADE) {
             current = (1.0f - blend) * current;
@@ -132,7 +132,7 @@ float ParticleNode::EvalScaleCur()
 {
     if (!(flags & ANIM_BLEND_SCALE))
         return (*curve)[frame]->scale;
-    unsigned int now = gameTimeMs;
+    unsigned int now = gameClock.time;
     float blend = (now - frameStart) / ((*curve)[frame]->seconds * slowness * 1000.0f);
     float from = (*curve)[frame]->scale, to = (*curve)[nextFrame]->scale;
     return (1.0f - blend) * from + to * blend;
@@ -142,7 +142,7 @@ float ParticleNode::EvalScaleNext()
 {
     if (!(flags & ANIM_BLEND_SCALE))
         return (*curve)[nextFrame]->scale;
-    unsigned int now = gameTimeMs;
+    unsigned int now = gameClock.time;
     float blend = (now - frameStart) / ((*curve)[frame]->seconds * slowness * 1000.0f);
     float from = (*curve)[frame]->scale, to = (*curve)[nextFrame]->scale;
     return (1.0f - blend) * from + to * blend;

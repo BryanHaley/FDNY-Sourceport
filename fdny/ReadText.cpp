@@ -37,7 +37,7 @@ int TReader_Text::GetSize()
     return frames[level].header.size;
 }
 
-int TReader_Text::GetPosition()
+unsigned int TReader_Text::GetPosition()
 {
     return frames[level].position;
 }

@@ -6,7 +6,7 @@ void ScriptSoundPool::PlayAt(const String& name, int mode, const Vec3& position,
     ScriptSoundSlot* slot = NULL;
     // A sound that has just been started may not be playing yet
     for (int i = 0; i < sounds.Count(); i++) {
-        if (gameTimeMs >= sounds[i]->startTime + 1000 && !sounds[i]->sound.IsPlaying()) {
+        if (gameClock.time >= sounds[i]->startTime + 1000 && !sounds[i]->sound.IsPlaying()) {
             slot = sounds[i];
             break;
         }
@@ -19,7 +19,7 @@ void ScriptSoundPool::PlayAt(const String& name, int mode, const Vec3& position,
     slot->owner = owner;
     slot->sound.SubscribeAt(name, at, SOUND_WORLD);
     slot->sound.Play((PlayMode)mode);
-    slot->startTime = gameTimeMs;
+    slot->startTime = gameClock.time;
 }
 
 ScriptSoundPool::ScriptSoundPool() : sounds(DeletePointer<ScriptSoundSlot>)

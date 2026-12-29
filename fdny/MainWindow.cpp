@@ -4,11 +4,18 @@
 #include "Movie.h"
 #include "Window.h"
 
+#ifdef FDNY_MODERN
+#include "../modern/game_window.h"
+#endif
+
 #define SOURCE_FILE "ROC\\Engine\\engine.cpp"
 #define WM_QUEUED_UPDATE (WM_USER + 1)
 #define WM_QUEUED_RENDER (WM_USER + 2)
 #define WM_MOVIE_EVENT (WM_APP + 1)
 #define ICON_GAME 106
+
+MainWindow* mainWindow;
+bool appRunning;
 
 MainWindow::MainWindow(HINSTANCE instance, char* name, int size)
 {
@@ -339,8 +346,8 @@ bool MainWindow::Init()
     if (developerMode && GetAsyncKeyState(VK_LCONTROL) & 0x8000) {
         mode = displayModes.PickModeViaDialog(instance, handle);
     } else {
-        if (cvar_video_ModeName.Length() && cvar_video_DriverName.Length())
-            mode = displayModes.FindModeByNames(cvar_video_DriverName, cvar_video_ModeName);
+        if (videoMode.Length() && videoDriver.Length())
+            mode = displayModes.FindModeByNames(videoDriver, videoMode);
         if (!mode) {
             if (developerMode)
                 mode = displayModes.PickModeViaDialog(instance, handle);
@@ -353,8 +360,8 @@ bool MainWindow::Init()
         DestroyEngine();
         return false;
     }
-    cvar_video_DriverName = mode->driver->name;
-    cvar_video_ModeName = mode->name;
+    videoDriver = mode->driver->name;
+    videoMode = mode->name;
     currentMode = mode;
     if (!currentMode) {
         DestroyEngine();
@@ -362,6 +369,9 @@ bool MainWindow::Init()
     }
     geEngine_SetDriverAndMode(engine, currentMode->driver->driver, currentMode->mode);
     ShowWindow(handle, SW_SHOW);
+#ifdef FDNY_MODERN
+    ArrangeWindow(handle);
+#endif
     int32 modeWidth, modeHeight;
     geDriver_ModeGetWidthHeight(mode->mode, &modeWidth, &modeHeight);
     geEngine_SetGamma(engine, 1.0f);

@@ -1,6 +1,9 @@
 #include "Controls.h"
 #include <iostream.h>
 #include <windows.h>
+#ifdef FDNY_MODERN
+#include "../modern/game_window.h"
+#endif
 
 #define SOURCE_FILE "main\\IO\\DirectInputProvider.cpp"
 
@@ -187,6 +190,14 @@ void DirectInputProvider::PollMouse()
 {
     mouseX = 0;
     mouseY = 0;
+#ifdef FDNY_MODERN
+    if (IsAnotherProgramInFront()) {
+        mouse->Unacquire();
+        leftButton.LetGo();
+        rightButton.LetGo();
+        return;
+    }
+#endif
     CheckResult(mouse->Acquire(), NULL, SOURCE_FILE, 104);
 
     DIDEVICEOBJECTDATA events[MAX_EVENTS];
@@ -223,6 +234,15 @@ void DirectInputProvider::PollMouse()
 
 void DirectInputProvider::PollKeyboard()
 {
+#ifdef FDNY_MODERN
+    if (IsAnotherProgramInFront()) {
+        keyboard->Unacquire();
+        for (int key = 0; key < INPUT_KEYS; key++)
+            keys[key].LetGo();
+        anyKey = false;
+        return;
+    }
+#endif
     CheckResult(keyboard->Acquire(), NULL, SOURCE_FILE, 153);
 
     DIDEVICEOBJECTDATA events[MAX_EVENTS];

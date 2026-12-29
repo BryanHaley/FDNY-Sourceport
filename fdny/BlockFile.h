@@ -26,6 +26,9 @@ public:
     String name;
 };
 
+extern PtrArray<BlockType> blockTypes;
+extern int nextBlockTag;
+
 BlockType* FindBlockType(int tag);
 BlockType* FindBlockType(const String& name);
 void AddBlockType(BlockType* type);
@@ -80,7 +83,18 @@ public:
     void Open(String fileName);
     void Close();
     void Append(const char* bytes, int count);
-    void AppendInt(unsigned int value);
+    void AppendInt(unsigned int value) { PutInt(value); }
+    __forceinline void PutInt(unsigned int value)
+    {
+        if (size + 4 >= room) {
+            room *= 2;
+            data = (char*)realloc(data, room);
+        }
+        data[size++] = LOBYTE(LOWORD(value));
+        data[size++] = HIBYTE(LOWORD(value));
+        data[size++] = LOBYTE(HIWORD(value));
+        data[size++] = HIBYTE(HIWORD(value));
+    }
     void AppendByte(char value)
     {
         if (size + 1 >= room) {
@@ -91,14 +105,20 @@ public:
     }
     void SetInt(int at, unsigned int value)
     {
-        data[at] = value;
-        data[at + 1] = value >> 8;
-        data[at + 2] = value >> 16;
-        data[at + 3] = value >> 24;
+        data[at] = LOBYTE(LOWORD(value));
+        data[at + 1] = HIBYTE(LOWORD(value));
+        data[at + 2] = LOBYTE(HIWORD(value));
+        data[at + 3] = HIBYTE(HIWORD(value));
     }
     unsigned int GetInt(int at)
     {
-        return (unsigned char)data[at] | (unsigned char)data[at + 1] << 8 | (unsigned char)data[at + 2] << 16 | data[at + 3] << 24;
+        unsigned int value;
+        char* bytes = (char*)&value;
+        bytes[0] = data[at];
+        bytes[1] = data[at + 1];
+        bytes[2] = data[at + 2];
+        bytes[3] = data[at + 3];
+        return value;
     }
     void BeginBlock(int tag);
     void EndBlock();

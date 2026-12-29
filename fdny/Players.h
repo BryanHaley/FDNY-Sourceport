@@ -10,6 +10,7 @@ public:
 
     virtual void ReadBlock(RichBinaryNodeReader& reader);
     virtual void WriteBlock(RichBinaryNodeWriter& writer);
+    PlayerStats& GetStats() { return stats; }
 
     TPlayerInfo* player;
     PlayerStats stats;
@@ -37,6 +38,9 @@ public:
     void FinishLevel(int index);
     void ResetStats(bool addStats);
     String GetDifficultyName(int difficulty = -1);
+    PlayerStats& GetStats() { return stats; }
+    int GetCurrent() { return current; }
+    int GetLastFinished() { return lastFinished; }
 
     int lastFinished; // the furthest level finished, or -1
     int current;

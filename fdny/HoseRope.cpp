@@ -103,7 +103,7 @@ void HoseRope::PullIn()
     for (HoseNode* node = nodes.first->next; node && node != tip; node = node->next) {
         if (node->next == tip)
             return;
-        if ((node->position - pull).LengthSquared() < segmentLength * segmentLength * 16.0f) {
+        if ((node->position - pull).LengthSquared() < segmentLength * (segmentLength * 16.0f)) {
             node->next->position = tip->position;
             tip = node->next;
             return;
@@ -123,8 +123,8 @@ Vec3 HoseRope::GetTip()
 {
     if (tip)
         return tip->position;
-    if (nodes.last)
-        return nodes.last->position;
+    if (nodes.GetLast())
+        return nodes.GetLast()->position;
     return Vec3(0.0f, 0.0f, 0.0f);
 }
 
@@ -132,8 +132,8 @@ Vec3 HoseRope::GetTipPrevious()
 {
     if (tip && tip->previous)
         return tip->previous->position;
-    if (nodes.last && nodes.last->previous)
-        return nodes.last->previous->position;
+    if (nodes.GetLast() && nodes.GetLast()->previous)
+        return nodes.GetLast()->previous->position;
     return Vec3(0.0f, 0.0f, 0.0f);
 }
 
@@ -158,6 +158,7 @@ void HoseRope::SetNodeCount(int count)
     tip = nodes.first->next;
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void HoseNode::PullTowards(const HoseNode* other, float seconds, float mass, float distance)
 {
     Vec3 target = other->position + (position - other->position).Normalized() * distance;
@@ -182,7 +183,7 @@ void HoseRope::Step(const Vec3* pulledTo, float seconds)
     for (node = nodes.first; node; node = node->next)
         node->force.Set(0.0f, 0.0f, 0.0f);
     Vec3 way = pull - tip->position;
-    tip->force = (way - tip->velocity * seconds) * (1.0 / (seconds * seconds * 2.0f)) * mass;
+    tip->force = (way - tip->velocity * seconds) * ((1.0 / (seconds * seconds * 2.0f)) * mass);
 
     // Lay out another node when the tip is far enough from the last one
     if (tip->next && tip->previous) {
@@ -258,12 +259,13 @@ void HoseRope::Step(const Vec3* pulledTo, float seconds)
         second->position = anchor + direction.Normalized() * 15.0f;
     }
 }
+#pragma float_control(pop)
 
 HoseRope::HoseRope() : nodes(DeletePointer<HoseNode>, NULL)
 {
     walked = NULL;
     collider = NULL;
-    SetGravity(Vec3());
+    gravity.Set(0.0f, 0.0f, 0.0f);
     mass = 1.0f;
     segmentLength = 20.0f;
     anchorDirection.X = anchorDirection.Y = 0.0f;

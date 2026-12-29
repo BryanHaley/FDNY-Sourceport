@@ -13,7 +13,7 @@ void ReleaseMouse();
 
 typedef void (*MouseButtonHandler)(int button);
 
-void WINAPI ClipCursorTo(int left, int right, int top, int bottom);
+void WINAPI ClipCursorTo(int left, int top, int right, int bottom);
 BOOL WINAPI MoveCursorTo(int x, int y);
 int GetMouseX();
 int GetMouseY();

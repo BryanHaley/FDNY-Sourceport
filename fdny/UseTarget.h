@@ -11,8 +11,8 @@ public:
     ~UseTarget() { Unregister(); }
 
     // What using it does, or 0 if it cannot be used now. The player has to look at the region, if there is one.
-    virtual int GetUseTarget(RegionRef& region) = 0;
-    virtual void OnUsed(int action) = 0;
+    virtual int GetUseTarget(RegionRef& region) { return 0; }
+    virtual void OnUsed(int action) {}
 
     void Register();
     void Unregister();

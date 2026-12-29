@@ -1,8 +1,8 @@
 #include "Rendering.h"
 
-void ModelInstance::SetMotionEnabled(bool enabled)
+void ModelInstance::SetVisible(bool on)
 {
-    motionEnabled = enabled;
+    visible = on;
     changed = true;
 }
 
@@ -35,9 +35,9 @@ bool ModelInstance::Init(ROCRender* render, int kind, int actor, bool onScreen)
     if (kind == 2)
         id = render->CreateActor(actor, this->actor, this, onScreen);
     this->kind = kind;
-    motionEnabled = true;
+    visible = true;
     changed = true;
-    looping = false;
+    alwaysDrawn = false;
     return true;
 }
 
@@ -58,7 +58,7 @@ void ModelInstance::PrepareForRender()
         changed = false;
         ActorInstance* instance = actor;
         if (!instance->onScreen)
-            geWorld_SetActorFlags(render->GetWorld(), instance->actor, (motionEnabled ? 0x400 : 0) | (looping ? 0x1000 : 0));
+            geWorld_SetActorFlags(render->GetWorld(), instance->GetActor(), (visible ? GE_ACTOR_RENDER_NORMAL : 0) | (alwaysDrawn ? GE_ACTOR_RENDER_ALWAYS : 0));
     }
     Xform world = XformToWorld(Xform(*this));
     if (kind == 2)

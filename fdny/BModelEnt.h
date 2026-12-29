@@ -10,7 +10,7 @@ class BModelEnt : public Entity, public ScriptTrigger, public UseTarget {
 public:
     // What the level editor knows about it. It has to keep its layout.
     struct Data {
-        int unknown;
+        int spawnMessage;
         char* name;
         geWorld_Model* model1;
         geWorld_Model* model2;
@@ -24,7 +24,7 @@ public:
         geWorld_Model* model10;
         float distance; // that also counts as touching
         int hitPoints;  // how often it has to be chopped, or 0 if it cannot be broken
-        int canBeLifted;
+        int liftable;
         char* line1;
         char* line2;
         char* line3;

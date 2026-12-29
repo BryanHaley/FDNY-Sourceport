@@ -2,6 +2,19 @@
 #include "ScreenSprite.h"
 
 // A picture that spins into the middle of the screen, growing, and stays there for a while
+// In virtual pixels
+struct CardSize {
+    CardSize() { width = height = 0; }
+    void Set(int width, int height)
+    {
+        this->width = width;
+        this->height = height;
+    }
+
+    int width;
+    int height;
+};
+
 class ScreenFade {
 public:
     ScreenFade();
@@ -11,8 +24,7 @@ public:
     bool IsActive();
 
     Sprite sprite;
-    int width;
-    int height;
+    CardSize size;
     unsigned int startTime;
     int growTime; // milliseconds
     int showTime;

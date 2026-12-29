@@ -11,7 +11,7 @@
 enum HoseResult { HOSE_PLAYING, HOSE_WON, HOSE_LOST };
 
 struct PlayerHoseSpawn {
-    int unknown;
+    int spawnMessage;
     Vec3 position;
     HosePathPoint* firstPoint;
 };

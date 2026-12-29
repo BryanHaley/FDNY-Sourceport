@@ -210,7 +210,7 @@ void FireFx::Update()
         }
         changed = false;
     }
-    if (size.LengthSquared() > 0.01 && roc_PointMightBeVisible(render, position)) {
+    if (size.LengthSquared() > 0.01 && MightBeVisible(render, position)) {
         for (int i = FIRE_PARTS - 1; i >= 0; i--)
             parts[i]->Render(render);
     }

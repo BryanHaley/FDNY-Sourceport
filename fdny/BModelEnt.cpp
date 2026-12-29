@@ -21,7 +21,7 @@ static float Distance(const geVec3d* a, const geVec3d* b)
 
 bool BModelEnt::CanBreak()
 {
-    if (!data->hitPoints || data->canBeLifted || IsZero(endTime))
+    if (!data->hitPoints || data->liftable || IsZero(endTime))
         return false;
     return true;
 }
@@ -67,11 +67,11 @@ BModelEnt_Class::BModelEnt_Class()
 // Throws it in an arc to the other place
 void BModelEnt::Drop()
 {
-    dropStart = gameTimeMs;
+    dropStart = gameClock.time;
     float distance = (firstPlace - secondPlace).Length();
-    liftState = LIFT_DROPS;
     gravity = DROP_GRAVITY;
     dropHeight = firstPlace.Y;
+    liftState = LIFT_DROPS;
     dropSeconds = distance * (float)(1.0 / DROP_SPEED);
     upSpeed = (secondPlace.Y - firstPlace.Y - dropSeconds * dropSeconds * DROP_GRAVITY) / dropSeconds;
 }
@@ -96,7 +96,7 @@ void BModelEnt::UpdateBounds()
     box.min.Set(999999.0f, 999999.0f, 999999.0f);
     box.max.Set(-999999.0f, -999999.0f, -999999.0f);
     for (int i = 0; i < models.Count(); i++) {
-        one.SetFromModel(game->render->GetWorld(), models[i]);
+        one.SetFromModel(game->GetRender()->GetWorld(), models[i]);
         for (int axis = 0; axis < 3; axis++) {
             if (one.min[axis] < box.min[axis])
                 box.min[axis] = one.min[axis];
@@ -112,7 +112,7 @@ void BModelEnt::UpdateBounds()
 
 void BModelEnt::SetCenter(const Vec3& to, bool stays)
 {
-    geWorld* world = game->render->GetWorld();
+    geWorld* world = game->GetRender()->GetWorld();
     for (int i = 0; i < models.Count(); i++) {
         geVec3d center;
         geXForm3d transform;
@@ -130,7 +130,7 @@ void BModelEnt::SetCenter(const Vec3& to, bool stays)
 
 Vec3 BModelEnt::GetCenter()
 {
-    geWorld* world = game->render->GetWorld();
+    geWorld* world = game->GetRender()->GetWorld();
     geVec3d center;
     geXForm3d transform;
     geWorld_GetModelRotationalCenter(world, models[0], &center);
@@ -163,13 +163,13 @@ void BModelEnt::InitLift()
     geXForm3d transform;
     float time;
     geVec3d center;
-    geWorld_GetModelRotationalCenter(game->render->GetWorld(), models[0], &center);
+    geWorld_GetModelRotationalCenter(game->GetRender()->GetWorld(), models[0], &center);
     gePath_GetKeyframe(liftPath, 0, GE_PATH_TRANSLATION_CHANNEL, &time, &transform);
     if (!AlmostEqual(time, 0.0f, 2)) {
         (GenErr(SOURCE_FILE, 378) << "Incorrect keyframe times for liftable object " << data->name).Commit(LOG_MESSAGE);
         return;
     }
-    firstPlace = Vec3(transform.Translation.X + center.X, transform.Translation.Y + center.Y, transform.Translation.Z + center.Z);
+    firstPlace = Vec3(center.X + transform.Translation.X, center.Y + transform.Translation.Y, center.Z + transform.Translation.Z);
     gePath_GetKeyframe(liftPath, 1, GE_PATH_TRANSLATION_CHANNEL, &time, &transform);
     if (!AlmostEqual(time, 1.0f, 2)) {
         (GenErr(SOURCE_FILE, 391) << "Incorrect keyframe times for liftable object " << data->name).Commit(LOG_MESSAGE);
@@ -183,7 +183,7 @@ void BModelEnt::InitLift()
 void BModelEnt::SetModelsOpen(bool open)
 {
     for (int i = 0; i < models.Count(); i++)
-        geWorld_OpenModel(game->render->GetWorld(), models[i], open);
+        geWorld_OpenModel(game->GetRender()->GetWorld(), models[i], open);
 }
 
 bool BModelEnt::RemoveAllTimeCommands()
@@ -235,14 +235,14 @@ void BModelEnt::PostSpawn()
     ADD_LEVEL_LINE(data->line10)
     if (useMode == NOT_USABLE && HandlesMessage("use"))
         useMode = USABLE;
-    if (data->canBeLifted)
+    if (data->liftable)
         InitLift();
 }
 
 void BModelEnt::OnUsed(int action)
 {
     if (useMode == LIFTABLE)
-        game->player->Lift(this, action);
+        game->GetPlayer()->Lift(this, action);
     FireEvent("use");
 }
 
@@ -255,7 +255,7 @@ void BModelEnt::UpdateDrop()
     if (liftState != LIFT_DROPS)
         return;
     Vec3 center(0, 0, 0);
-    double seconds = (gameTimeMs - dropStart) * 0.001;
+    float seconds = (gameClock.time - dropStart) * 0.001;
     if (seconds > dropSeconds) {
         liftState = LIFT_RESTS;
         SetCenter(isAtSecond ? firstPlace : secondPlace, true);
@@ -275,9 +275,9 @@ void BModelEnt::UpdateDrop()
     // Turned as the motion says
     geXForm3d transform, now;
     gePath_Sample(liftPath, part, &transform);
-    geWorld_GetModelXForm(game->render->GetWorld(), models[0], &now);
+    geWorld_GetModelXForm(game->GetRender()->GetWorld(), models[0], &now);
     transform.Translation = now.Translation;
-    geWorld_SetModelXForm(game->render->GetWorld(), models[0], &transform);
+    geWorld_SetModelXForm(game->GetRender()->GetWorld(), models[0], &transform);
 }
 
 bool BModelEnt::Open()
@@ -299,7 +299,7 @@ bool BModelEnt::OpenAway()
         QueueCommand("openaway");
         return false;
     }
-    Vec3 player = game->player->GetTransform()->position;
+    Vec3 player = game->GetPlayer()->GetTransform()->position;
     for (int i = 0; i < models.Count(); i++) {
         geWorld_Model* model = models[i];
         geMotion* motion = geWorld_ModelGetMotion(models[i]);
@@ -311,7 +311,7 @@ bool BModelEnt::OpenAway()
         geVec3d hinge;
         float time;
         geXForm3d first, last, turn;
-        geWorld_GetModelRotationalCenter(game->render->GetWorld(), model, &hinge);
+        geWorld_GetModelRotationalCenter(game->GetRender()->GetWorld(), model, &hinge);
         gePath_GetKeyframe(path, 0, GE_PATH_ROTATION_CHANNEL, &time, &first);
         gePath_GetKeyframe(path, 1, GE_PATH_ROTATION_CHANNEL, &time, &last);
         geXForm3d_GetTranspose(&first, &first);
@@ -326,7 +326,8 @@ bool BModelEnt::OpenAway()
         high.X = box.max.X;
         high.Y = 0;
         high.Z = box.max.Z;
-        if (Distance(&high, &hinge) < Distance(&low, &hinge)) {
+        float toLow = Distance(&low, &hinge);
+        if (Distance(&high, &hinge) < toLow) {
             along.X = low.X - high.X;
             along.Y = low.Y - high.Y;
             along.Z = low.Z - high.Z;
@@ -377,7 +378,7 @@ int BModelEnt::GetUseTarget(RegionRef& region)
     }
     region = &this->region;
     if (useMode == LIFTABLE)
-        return game->player->CanLift(this, region);
+        return game->GetPlayer()->CanLift(this, region);
     return USE_OBJECT;
 }
 
@@ -403,12 +404,12 @@ void BModelEnt::OnQueueEmpty()
         UpdateDrop();
     }
     if (CanBreak() && isNear) {
-        Vec3 look = game->player->GetTransform()->GetAxisZ();
-        Vec3 eye = game->player->GetTransform()->position;
+        Vec3 look = game->GetPlayer()->GetTransform()->GetAxisZ();
+        Vec3 eye = game->GetPlayer()->GetTransform()->position;
         XformToWorld(*GetTransform());
         if ((GetTransform()->position - eye).AngleTo(look) < BREAKABLE_ANGLE &&
-            roc_SegmentClearLOS_ActiveWorld(eye, GetTransform()->position, 1))
-            game->player->arrowShown = true;
+            IsLineClearInLevel(eye, GetTransform()->position, 1))
+            game->GetPlayer()->arrowShown = true;
     }
     touching.CommitFrame();
     touching.ResetCurrent();
@@ -417,13 +418,13 @@ void BModelEnt::OnQueueEmpty()
 
     float before = time;
     if (state == DOOR_LOOPING) {
-        time += frameDelta * timeScale;
+        time += gameClock.delta * timeScale;
         while (time >= endTime)
             time -= endTime - startTime;
         while (time <= startTime)
             time += endTime - startTime;
     } else if (state == DOOR_OPENING) {
-        time += frameDelta * timeScale;
+        time += gameClock.delta * timeScale;
         if (time >= endTime) {
             time = endTime;
             state = ACTOR_READY;
@@ -432,7 +433,7 @@ void BModelEnt::OnQueueEmpty()
             state = ACTOR_READY;
         }
     } else if (state == DOOR_CLOSING) {
-        time -= frameDelta * timeScale;
+        time -= gameClock.delta * timeScale;
         if (time <= startTime) {
             time = startTime;
             state = ACTOR_READY;
@@ -448,10 +449,10 @@ void BModelEnt::OnQueueEmpty()
         if (motion) {
             geXForm3d transform;
             gePath_Sample(geMotion_GetPath(motion, 0), time, &transform);
-            geWorld_SetModelXForm(game->render->GetWorld(), model, &transform);
+            geWorld_SetModelXForm(game->GetRender()->GetWorld(), model, &transform);
         }
     }
-    if (data->canBeLifted)
+    if (data->liftable)
         UpdateBounds();
     for (i = 0; i < timeCommands.Count(); i++) {
         TimeCommand* command = timeCommands[i];

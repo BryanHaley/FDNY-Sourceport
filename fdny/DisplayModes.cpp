@@ -1,5 +1,7 @@
 #include "DisplayModes.h"
 
+DisplayModeList displayModes;
+
 ModeEntry* DriverEntry::FindModeByHandle(geDriver_Mode* mode)
 {
     for (int i = 0; i < count; i++) {
@@ -119,7 +121,7 @@ DriverEntry::DriverEntry(geDriver* driver) : PtrArray<ModeEntry>(DeletePointer<M
         ModeEntry* entry = new ModeEntry(this, mode);
         int at;
         for (at = 0; at < count; at++) {
-            if (entry->height * entry->width < (*this)[at]->height * (*this)[at]->width)
+            if (entry->height * entry->width < (*this)[at]->width * (*this)[at]->height)
                 break;
         }
         Insert(entry, at);

@@ -9,6 +9,7 @@ static const char* playerNames[] = {
     "^(128,128,255)Spitfire^(255,255,255) Li",
     "^(128,128,255)Smokestack^(255,255,255) Williams",
     "^(128,128,255)Brushfire^(255,255,255) Miller",
+    "^(128,128,255)Savior^(255,255,255) McDunnin",
     NULL,
 };
 
@@ -138,7 +139,7 @@ void TPlayerInfo::FinishLevel(int index)
     if (score == NULL)
         score = NewScore();
     score->level = info->title;
-    score->stats.MergeFrom(stats);
+    score->GetStats().MergeFrom(stats);
     score->used = true;
     if (index > lastFinished)
         lastFinished = index;

@@ -23,18 +23,18 @@ typedef BOOL(WINAPI* StackWalkFunction)(DWORD machine, HANDLE process, HANDLE th
 typedef HANDLE(WINAPI* CreateSnapshotFunction)(DWORD flags, DWORD process);
 typedef BOOL(WINAPI* ModuleFunction)(HANDLE snapshot, MODULEENTRY32* module);
 
-extern SymInitializeFunction symInitialize;
-extern SymCleanupFunction symCleanup;
-extern SymSetOptionsFunction symSetOptions;
-extern SymGetSymFromAddrFunction symGetSymFromAddr;
-extern SymGetLineFromAddrFunction symGetLineFromAddr;
-extern SymGetModuleInfoFunction symGetModuleInfo;
-extern SymLoadModuleFunction symLoadModule;
-extern EnumerateLoadedModulesFunction enumerateLoadedModules;
-extern StackWalkFunction stackWalk;
-extern String symbolSearchPath;
-extern char addressName[256];
-extern char* nowhere;
+static SymInitializeFunction symInitialize;
+static SymCleanupFunction symCleanup;
+static SymSetOptionsFunction symSetOptions;
+static SymGetSymFromAddrFunction symGetSymFromAddr;
+static SymGetLineFromAddrFunction symGetLineFromAddr;
+static SymGetModuleInfoFunction symGetModuleInfo;
+static SymLoadModuleFunction symLoadModule;
+static EnumerateLoadedModulesFunction enumerateLoadedModules;
+static StackWalkFunction stackWalk;
+static String symbolSearchPath;
+static char addressName[256];
+static char* nowhere;
 
 const int STACK_TEXT_SIZE = 102400;
 const int LINE_TEXT_SIZE = 204800;
@@ -56,7 +56,7 @@ void LoadModuleSymbols(DWORD processId, HANDLE process)
     if (!GetVersionEx(&version)) {
         (GenErr(CALL_STACK_FILE, 124) << "GetVersionEx failed with error code " << GetLastError()).Commit(LOG_MESSAGE);
     } else if (version.dwPlatformId == VER_PLATFORM_WIN32_NT) {
-        if (!enumerateLoadedModules(process, LoadSymbolsOfModule, process))
+        if (!enumerateLoadedModules(process, (PENUMLOADED_MODULES_CALLBACK)LoadSymbolsOfModule, process))
             (GenErr(CALL_STACK_FILE, 134) << "EnumerateLoadedModules failed with error code " << GetLastError()).Commit(LOG_MESSAGE);
     } else if (version.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS) {
         HMODULE kernel = LoadLibrary("Kernel32.DLL");

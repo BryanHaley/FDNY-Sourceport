@@ -6,7 +6,9 @@
 #include "Window.h"
 #include <math.h>
 
-enum { ACTOR_ALWAYS_DRAWN = 0x1000 };
+MenuManager* menus;
+String emptyText;
+
 
 // What a curve does at its last key
 enum { CURVE_REPEATS = 1, CURVE_HIDES_AT_END = 8 };
@@ -33,7 +35,7 @@ void MenuManager::PushNavStack(int id)
     }
 }
 
-void DrawActiveMenuScreen()
+void MenuManager::Draw()
 {
     if (menus->screen)
         menus->screen->Draw();
@@ -58,13 +60,13 @@ float Vec3_Normalize(geVec3d* v)
 
 void MenuManager::TeardownToLoading()
 {
-    geEngine_SetGamma(mainWindow->engine, cvar_gamma);
+    geEngine_SetGamma(mainWindow->engine, screenGamma);
     active = false;
-    game->render->UseMenuWorld(false);
+    game->GetRender()->UseMenuWorld(false);
     geEngine_BeginFrame(mainWindow->engine, NULL, FALSE);
     geEngine_DrawBitmap(mainWindow->engine, loadingPicture, NULL, place.Left, place.Top + screenViewport.height - geBitmap_Height(loadingPicture));
     geEngine_EndFrame(mainWindow->engine);
-    screenViewport.InitFromDriverMode(game->render);
+    screenViewport.InitFromDriverMode(game->GetRender());
     gameClock.UseLevelTime(false);
     session->SetAudioState(1, emptyText);
     session->loading = 1;
@@ -103,7 +105,7 @@ void MenuManager::Activate()
     screenViewport.height = MENU_HEIGHT;
     screenViewport.left = place.Left;
     screenViewport.top = place.Top;
-    game->render->UseMenuWorld(true);
+    game->GetRender()->UseMenuWorld(true);
     active = true;
 }
 
@@ -134,10 +136,10 @@ void MenuManager::SetFigure(int kind, String& motion, bool walks, float angle)
 {
     figureKind = kind;
     if (kind == FIGURE_NONE) {
-        figure.SetMotionEnabled(false);
+        figure.SetVisible(false);
         return;
     }
-    figure.SetMotionEnabled(true);
+    figure.SetVisible(true);
     figure.SetMotionByName(motion);
     figure.ResetAxes();
     figure.scale.Set(2, 2, 2);
@@ -153,7 +155,7 @@ void MenuManager::SetFigure(int kind, String& motion, bool walks, float angle)
 
 void MenuManager::Update()
 {
-    game->sound->UpdateListener(listener);
+    game->GetSound()->UpdateListener(listener);
     mouse.x = game->GetControls()->GetAxis("MOUSE_X");
     mouse.y = game->GetControls()->GetAxis("MOUSE_Y");
     mouseDown = game->GetControls()->IsHeld("MOUSE_LB");
@@ -168,19 +170,19 @@ void MenuManager::Update()
         mouse.x = place.Left;
     if (mouse.x > place.Right)
         mouse.x = place.Right;
-    game->render->RenderFrame(DrawMenuCursor);
+    game->GetRender()->RenderFrame(DrawMenuCursor);
     if (figureKind != FIGURE_NONE) {
-        geWorld_SetActorFlags(game->render->GetWorld(), figure.actor->actor, ACTOR_ALWAYS_DRAWN);
+        geWorld_SetActorFlags(game->GetRender()->GetWorld(), figure.actor->GetActor(), GE_ACTOR_RENDER_ALWAYS);
         Vec3 light(1, -1, 0);
         Vec3_Normalize(&light);
-        geActor_SetLightingOptions(figure.actor->actor, GE_TRUE, &light, 255, 255, 255, 220, 220, 220, 0, NULL, 0, 0);
-        figure.AdvanceMotionTime(gameTimeMs * 0.001);
+        geActor_SetLightingOptions(figure.actor->GetActor(), GE_TRUE, &light, 255, 255, 255, 220, 220, 220, 0, NULL, 0, 0);
+        figure.AdvanceMotionTime(gameClock.time * 0.001);
         figure.actor->ApplyPose();
         float x = figureKind == FIGURE_LEFT ? -100 : 100;
         if (figureWalks) {
             // Keep the right foot where it is
             geXForm3d foot;
-            geActor_GetBoneTransform(figure.actor->actor, "BIP01 R TOE0", &foot);
+            geActor_GetBoneTransform(figure.actor->GetActor(), "BIP01 R TOE0", &foot);
             Vec3 offset(foot.Translation);
             offset -= figure.position;
             figure.position = -offset + Vec3(x, -80, 0);
@@ -192,7 +194,7 @@ void MenuManager::Update()
         Point before = {mouseBefore.x - place.Left, mouseBefore.y - place.Top};
         Point now = {mouse.x - place.Left, mouse.y - place.Top};
         screen->OnMouse(mouseDown, mouseWasDown, now, before);
-        if (cfg_skipMenus && skipCount < 3)
+        if (skipMenus && skipCount < 3)
             screen->OnClick(skipClicks[skipCount++]);
     }
     mouseBefore = mouse;
@@ -202,9 +204,9 @@ void MenuManager::Update()
 void MenuManager::Init(GameSession* session)
 {
     this->session = session;
-    game->render->CreateWorld();
-    game->render->UseMenuWorld(true);
-    game->render->AddRenderable(this, 0);
+    game->GetRender()->CreateWorld();
+    game->GetRender()->UseMenuWorld(true);
+    game->GetRender()->AddRenderable(this, 0);
     ROCResourceParser parser;
     parser.ParseFile("data\\resdefs\\menu.rrf");
     int i;
@@ -214,7 +216,7 @@ void MenuManager::Init(GameSession* session)
         flashCurve.AddKey(i, 0.05f, 1, 1, Vec3(1, 1, 1));
     flashCurve.flags &= ~CURVE_REPEATS;
     flashCurve.flags |= CURVE_HIDES_AT_END;
-    int x = screenViewport.width / 2, y = screenViewport.height / 2;
+    int y = screenViewport.height / 2, x = screenViewport.width / 2;
     place.Set(x - MENU_WIDTH / 2, y - MENU_HEIGHT / 2, x + MENU_WIDTH / 2, y + MENU_HEIGHT / 2);
     screenViewport.width = MENU_WIDTH;
     screenViewport.height = MENU_HEIGHT;
@@ -233,21 +235,21 @@ void MenuManager::Init(GameSession* session)
     screen = NULL;
     ClearNavStack();
     GotoScreen(MENU_SPLASH);
-    cursor = game->render->GetBitmap(1, 1);
+    cursor = game->GetRender()->GetBitmap(1, 1);
     geBitmap_SetColorKey(cursor, GE_TRUE, 255, GE_FALSE);
     listener.ResetAxes();
     listener.position.Set(0, 0, 0);
     downSound.Subscribe(String("MenuMouseDown"), NULL, SOUND_MENU);
     clickSound.Subscribe(String("MenuMouseClick"), NULL, SOUND_MENU);
     upSound.Subscribe(String("MenuMouseUp"), NULL, SOUND_MENU);
-    loadingPicture = game->render->GetBitmap(22, 1);
-    figure.Init(game->render, 2, 1, 0);
+    loadingPicture = game->GetRender()->GetBitmap(22, 1);
+    figure.Init(game->GetRender(), 2, 1, 0);
     figureKind = FIGURE_NONE;
-    figure.SetMotionEnabled(false);
-    camera = new EntityCam(game->render);
+    figure.SetVisible(false);
+    camera = new EntityCam(game->GetRender());
     camera->ResetAxes();
     camera->position.Set(0, 0, 200);
-    game->render->UseMenuWorld(false);
+    game->GetRender()->UseMenuWorld(false);
 }
 
 static void DeleteMenuScreen(void* screen, void* context)

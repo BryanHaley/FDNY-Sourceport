@@ -16,7 +16,7 @@ public:
     int overlap; // how much the characters stand closer than they are wide
 };
 
-extern HudFontDesc hudFonts[LAST_FONT + 1];
+extern HudFontDesc hudFonts[LAST_FONT];
 
 int HudFont_GetBitmapId(int font);
 
@@ -33,7 +33,7 @@ enum { COLOR_MARK = 255 };
 // Cuts a text at every place where another text is
 SArray<String> SplitText(const String& text, const String& at, bool trim);
 
-void RichText_StripCaretParenTags(String& text);
+void StripLinks(String& text);
 
 // A text on the screen, of one or more lines, that can have several colours
 class RichTextLabel : public Renderable {

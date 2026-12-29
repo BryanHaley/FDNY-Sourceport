@@ -42,7 +42,7 @@ void MessageQueue::Clear()
 
 void MessageQueue::Send(int time, int step)
 {
-    EntityHandleTable* handles = game->handles;
+    EntityHandleTable* handles = game->GetHandles();
     while (Message* message = PopFront()) {
         Entity* entity = handles->Deref(message->to);
         if (entity)
@@ -93,21 +93,23 @@ Entity* EntityHandleTable::Deref(const EntityHandle& handle)
     Slot* slot = slots[handle.index - 100];
     if (!slot)
         return 0;
-    if (slot->serial == handle.serial)
+    if (slot->serial != handle.serial)
+        return 0;
+    else
         return slot->entity;
-    return 0;
 }
 
 EntityHandle EntityHandleTable::Alloc(Entity* entity)
 {
     Slot* slot = new Slot;
     slot->index = *free.PopFront();
-    slot->serial = nextSerial++;
+    slot->serial = nextSerial;
     slot->entity = entity;
     slots[slot->index - 100] = slot;
     EntityHandle result;
-    result.index = slot->index;
+    nextSerial++;
     result.serial = slot->serial;
+    result.index = slot->index;
     return result;
 }
 
@@ -190,15 +192,10 @@ void MapperList::Dispatch(int time, int step)
 {
     Rewind();
     while (MessageMapper* mapper = Next()) {
-        mapper->Tick(time, step);
+        mapper->Send(time, step);
         if (mapper->Accepts(time, step) != true)
             RemoveCurrent();
     }
-}
-
-MapperList::MapperList()
-{
-    Append(new EntityMessages, true);
 }
 
 void FrameStartList::Apply(Entity* entity)
@@ -224,6 +221,12 @@ void EntityListSet::Send(int time, int step)
         mapper->Dispatch(0, 0);
 }
 
+MessageMapper::MessageMapper()
+{
+    interval = 0;
+    waited = 0;
+}
+
 void MessageMapper::Tick(int time, int step)
 {
     waited++;
@@ -241,7 +244,6 @@ void EntitySpawnList::Send(int time, int step)
         Entity* entity = spawn->owner->Create(spawn);
         session->Register(entity);
         made.Append(entity);
-        spawn->owner->OnSpawned(spawn);
         delete spawn;
     }
     for (i = 0; i < made.count; i++)

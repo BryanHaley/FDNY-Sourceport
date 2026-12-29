@@ -56,7 +56,7 @@ struct Contact {
     Vec3 normal;
     Vec3 velocity;
     float time;
-    class Entity* other; // never set
+    class Entity* other;
     class Entity* entity;
 };
 
@@ -138,13 +138,12 @@ public:
     ModelEntity(EntityCreateStruct* spawn);
     ~ModelEntity();
 
-    Bounds* GetBounds() { return GetOwnBounds(); }
+    Bounds* GetBounds();
     Bounds* GetWorldBounds();
     Xform* GetTransform() { return this; }
     virtual String GetDebugName() const { return "[UNKNOWN ENTITY]"; }
     virtual Entity* GetParentModel() { return 0; }
 
-    Bounds* GetOwnBounds();
     ModelInstance* GetModel() { return model; }
     void SnapToFloor();
 
@@ -158,6 +157,7 @@ public:
     PhysicsEntity(EntityCreateStruct* spawn);
     ~PhysicsEntity();
 
+    Bounds* GetBounds() { return ModelEntity::GetBounds(); }
     void BeginFrame();
     void PushOutOfPlane(Contact* contact);
     void Move();
@@ -230,6 +230,7 @@ public:
 class EntityCreateStruct {
 public:
     EntityCreateStruct();
+    ~EntityCreateStruct();
     void SetUserData(void* data);
     void SetOwner(EntClassRegistrar* type)
     {
@@ -240,10 +241,10 @@ public:
     void ValidateUserData(void*& data, int size);
 
     void* userData;
-    int unknown;
+    int unused1;
     int id;
     EntClassRegistrar* owner;
-    int unused;
+    int unused2;
 };
 
 // Keeps lists for a hash table
@@ -263,7 +264,7 @@ public:
                 delete lists[i];
             }
         }
-        operator delete(lists);
+        delete[] lists;
     }
     void Add(ClassKey* key, EntClassRegistrar* item);
     EntClassRegistrar* Find(const ClassKey& key);
@@ -297,7 +298,7 @@ public:
     ~EntityHandleTable();
     EntityHandle Alloc(Entity* entity);
     void Free(EntityHandle* handle);
-    Entity* Deref(const EntityHandle& handle);
+    NOINLINE Entity* Deref(const EntityHandle& handle);
 
     int nextSerial;
     Slot* slots[ENTITY_HANDLES];
@@ -308,16 +309,12 @@ public:
 // Something to do once in a while
 class MessageMapper {
 public:
-    MessageMapper()
-    {
-        interval = 0;
-        waited = 0;
-    }
+    MessageMapper();
 
     virtual void Tick(int time, int step);
     virtual void Send(int time, int step) = 0;
-    virtual bool Accepts(int time, int step) { return true; }
-    virtual int IsImmediate(int time, int step) { return 0; }
+    virtual int Accepts(int time, int step) { return true; }
+    virtual bool IsImmediate() { return false; }
 
     int interval;
     int waited;
@@ -325,8 +322,9 @@ public:
 
 class EntityMessages : public MessageMapper {
 public:
+    bool IsImmediate() { return true; }
     void Send(int time, int step) {}
-    bool Accepts(int time, int step) { return false; }
+    int Accepts(int time, int step) { return false; }
 };
 
 struct Message {
@@ -433,6 +431,11 @@ public:
     GameCtx();
     ~GameCtx();
     ActionMap* GetControls();
+    ROCRender* GetRender() { return render; }
+    ROCSoundSystem* GetSound() { return sound; }
+    EntityHandleTable* GetHandles() { return handles; }
+    EntityClassList* GetClasses() { return classes; }
+    PlayerRescueEnt* GetPlayer() { return player; }
     void Register(Entity* entity);
 
     GameControls* controls;

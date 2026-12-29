@@ -2,6 +2,9 @@
 
 #define SOURCE_FILE "script\\scriptparser.cpp"
 
+String scriptOpenBrackets = "([";
+String scriptCloseBrackets = ")]";
+
 bool ScriptCommand::IsOpenBracket(char c)
 {
     for (int i = 0; i < scriptOpenBrackets.Length(); i++) {

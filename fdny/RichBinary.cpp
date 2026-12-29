@@ -2,6 +2,8 @@
 
 #define SOURCE_FILE "\\Everblaze2\\Src\\BluelAPI\\Modules\\RichBinary\\General.cpp"
 
+SourcePlace richBinaryPlace;
+
 void RBCopier::CopyChildren()
 {
     while (reader->Next()) {
@@ -79,6 +81,10 @@ RichBinaryVerifier::RichBinaryVerifier(const char* file, int line)
     place.line = line;
     depth = 0;
     enabled = true;
+}
+
+RichBinaryVerifier::~RichBinaryVerifier()
+{
 }
 
 String SourcePlace::ToString() const

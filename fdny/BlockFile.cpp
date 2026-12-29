@@ -1,8 +1,6 @@
 #include "BlockFile.h"
 #include <fstream.h>
 
-extern PtrArray<BlockType> blockTypes;
-extern int nextBlockTag;
 
 void BlockFilePlace::CopyFrom(const BlockFilePlace& other)
 {
@@ -59,8 +57,7 @@ bool BlockFileReader::NextBlock()
         LeaveBlocks();
         closed = before - depth;
     }
-    closed--;
-    if (closed > 0)
+    if (--closed > 0)
         return false;
     ReadRaw((char*)&tag, sizeof(tag));
     if (file.eof())
@@ -69,8 +66,8 @@ bool BlockFileReader::NextBlock()
     if (file.eof())
         return false;
     EnterBlock();
+    hasChildren = tag >> 31 & 1;
     kind = tag & BLOCK_KIND_MASK;
-    hasChildren = (tag & BLOCK_HAS_CHILDREN) != 0;
     tag &= BLOCK_TAG_MASK;
     return true;
 }
@@ -134,7 +131,8 @@ BlockFileReader::~BlockFileReader()
 
 BlockType* FindBlockType(int tag)
 {
-    int low = 0, high = blockTypes.count - 1;
+    int high = blockTypes.count - 1;
+    int low = 0;
     while (high != low) {
         int middle = (int)((low + high + 1.0) * 0.5);
         if (blockTypes[middle]->tag > tag)
@@ -169,7 +167,7 @@ BlockType* FindBlockType(const String& name)
 
 bool BlockFileReader::Open(String fileName, int unused)
 {
-    file.open(fileName.Text(), ios::in | ios::binary | ios::nocreate);
+    file.open(fileName.Text(), ios::binary | ios::nocreate);
     if (!file.fail() && file.is_open()) {
         Rewind();
         return true;
@@ -181,8 +179,8 @@ bool BlockFileReader::Open(String fileName, int unused)
 bool BlockFileReader::SaveBlock(String fileName)
 {
     char c;
-    bool whole = true;
     ofstream out(fileName.Text(), ios::out | ios::binary);
+    bool whole = true;
     for (int i = 0; i < size; i++) {
         ReadRaw(&c, 1);
         if (file.eof()) {
@@ -197,10 +195,11 @@ bool BlockFileReader::SaveBlock(String fileName)
 
 void BlockFileReader::ReadString(String& text)
 {
-    char c;
+    char c[2];
     text = "";
     for (int i = 0; i < size; i++) {
-        ReadRaw(&c, 1);
+        ReadRaw(c, 1);
+        c[1] = 0;
         text += c;
     }
 }
@@ -241,18 +240,6 @@ void BlockFileWriter::Append(const char* bytes, int count)
         data[size++] = bytes[i];
 }
 
-void BlockFileWriter::AppendInt(unsigned int value)
-{
-    if (size + 4 >= room) {
-        room *= 2;
-        data = (char*)realloc(data, room);
-    }
-    data[size++] = LOBYTE(LOWORD(value));
-    data[size++] = HIBYTE(LOWORD(value));
-    data[size++] = LOBYTE(HIWORD(value));
-    data[size++] = HIBYTE(HIWORD(value));
-}
-
 void BlockFileWriter::EndBlock()
 {
     int length = size - starts[depth] - 4;
@@ -264,12 +251,12 @@ void BlockFileWriter::EndBlock()
 
 void BlockFileWriter::BeginBlock(int tag)
 {
-    AppendInt(tag);
+    PutInt(tag);
     if (depth >= 0)
         hasChildren[depth] = true;
     hasChildren[++depth] = false;
     starts[depth] = size;
-    AppendInt(0);
+    PutInt(0);
 }
 
 void BlockFileWriter::WriteBlock(int tag, const char* bytes, int count)
@@ -313,7 +300,7 @@ void BlockFileWriter::WriteString(int tag, String text)
 void BlockFileWriter::WriteFile(int tag, String fileName)
 {
     char c;
-    ifstream in(fileName.Text(), ios::in | ios::binary | ios::nocreate);
+    ifstream in(fileName.Text(), ios::binary | ios::nocreate);
     if (!in.fail()) {
         BeginBlock(tag);
         while (true) {

@@ -2,10 +2,15 @@
 
 void EntityListIter::Restart()
 {
-    Attach(&session->ticks);
+    Attach(session->GetTicks());
 }
 
 EntityListIter::EntityListIter()
 {
     Restart();
+}
+
+MapperList::MapperList()
+{
+    Append(new EntityMessages, true);
 }

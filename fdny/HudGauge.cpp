@@ -22,7 +22,7 @@ void HudGauge::SetLevel(float level)
 {
     float angle = -range * (0.5 - level);
     needle.SetRect(needleRect, NULL);
-    needle.RotateAround(pivot.x, pivot.y, angle);
+    needle.RotateAround(pivotX, pivotY, angle);
 }
 
 void HudGauge::SetVisible(bool visible)
@@ -35,8 +35,8 @@ void HudGauge::SetRect(const Rect& rect, float needleWidth, float needleTail, fl
     float pivotY, float range)
 {
     dial.SetRect(rect, NULL);
-    pivot.x = rect.Left + rect.Width() * pivotX;
-    pivot.y = rect.Top + rect.Height() * pivotY;
+    this->pivotX = rect.Left + rect.Width() * pivotX;
+    this->pivotY = rect.Top + rect.Height() * pivotY;
     Point center;
     center.x = rect.Left + rect.Width() * 0.5;
     center.y = rect.Top + rect.Height() * 0.5;

@@ -13,7 +13,6 @@ struct DouseHoseSpawn {
 class DouseHoseEnt : public Entity {
 public:
     DouseHoseEnt(EntityCreateStruct* spawn);
-    ~DouseHoseEnt();
 
     void Tick();
     void Touch(Entity* other);

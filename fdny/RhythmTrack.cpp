@@ -58,7 +58,7 @@ RhythmKey* RhythmTrack::Sample(unsigned int milliseconds)
 
 void RhythmTrack::Record(const Vec3& place)
 {
-    float time = gameTimeMs * 0.001;
+    float time = gameClock.time * 0.001;
     RhythmKey* last = GetKey(0);
     if (last && last->time + interval > time)
         return;
@@ -78,9 +78,9 @@ void RhythmTrack::Record(const Vec3& place)
 
 RhythmTrack::RhythmTrack(float length, float interval) : PtrArray<RhythmKey>(DeletePointer<RhythmKey>)
 {
-    newest = -1;
     this->length = length;
     this->interval = interval;
+    newest = -1;
     for (int i = 0; i < this->length / this->interval; i++)
         AddOrReuse(new RhythmKey);
     used = 0;

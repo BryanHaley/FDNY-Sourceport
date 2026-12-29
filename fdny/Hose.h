@@ -40,7 +40,6 @@ public:
     };
 
     HoseTrail(float duration, float interval);
-    ~HoseTrail();
 
     void Push(const Vec3& position, const Vec3& velocity, float width);
     // part: 0 at the nozzle, 1 at the oldest water. shadow is the lower edge of the stream.
@@ -69,13 +68,13 @@ public:
 
 // How the stream looks at some thrust
 struct StreamForce {
-    void Set(float speed, float width, float splashSize, float markTurnSpeed, const Vec3& markColor, float hitRadius)
+    void Set(float speed, float width, float splashSize, float markTurnSpeed, const Vec3& markSize, float hitRadius)
     {
         this->speed = speed;
         this->width = width;
         this->splashSize = splashSize;
         this->markTurnSpeed = markTurnSpeed;
-        this->markColor = markColor;
+        this->markSize = markSize;
         this->hitRadius = hitRadius;
     }
 
@@ -83,7 +82,7 @@ struct StreamForce {
     float width;
     float splashSize;
     float markTurnSpeed; // degrees per second
-    Vec3 markColor;
+    Vec3 markSize;
     float hitRadius;
 };
 
@@ -99,7 +98,13 @@ public:
     void Refill();
     void Collapse();
     void CollapseSegment(int segment);
-    void SetPoly(int segment);
+    __forceinline void SetPoly(int segment)
+    {
+        gePoly_SetLVertex(polys[segment], 0, &corners[0]);
+        gePoly_SetLVertex(polys[segment], 1, &corners[2]);
+        gePoly_SetLVertex(polys[segment], 2, &corners[3]);
+        gePoly_SetLVertex(polys[segment], 3, &corners[1]);
+    }
     float Mix(float atRest, float atFull) { return atFull * thrust + (1.0f - thrust) * atRest; }
     void RebuildGeometry();
     bool IsRunning() { return running; }

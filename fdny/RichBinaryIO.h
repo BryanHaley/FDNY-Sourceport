@@ -94,7 +94,7 @@ public:
     virtual void Skip() = 0;
     virtual String GetName() = 0;
     virtual int GetLevel() = 0;
-    virtual int GetPosition() = 0;
+    virtual unsigned int GetPosition() = 0;
     virtual int GetSize() = 0;
     virtual int GetType() = 0;
     virtual String GetFileName() = 0;
@@ -156,7 +156,7 @@ public:
     virtual void Skip() {}
     virtual String GetName();
     virtual int GetLevel() { return 0; }
-    virtual int GetPosition() { return 0; }
+    virtual unsigned int GetPosition() { return 0; }
     virtual int GetSize() { return 0; }
     virtual int GetType();
     virtual String GetFileName();
@@ -186,6 +186,8 @@ struct RichBinaryHeader {
 
 // A node that is being read, with the ones around it
 struct NodeFrame {
+    NodeHeader& GetHeader() { return header; }
+
     String name;
     unsigned int position;
     unsigned int end;
@@ -215,7 +217,7 @@ public:
     virtual void Skip();
     virtual String GetName();
     virtual int GetLevel();
-    virtual int GetPosition();
+    virtual unsigned int GetPosition();
     virtual int GetSize();
     virtual int GetType();
     virtual String GetFileName();
@@ -258,7 +260,7 @@ public:
     virtual void Skip();
     virtual String GetName();
     virtual int GetLevel();
-    virtual int GetPosition();
+    virtual unsigned int GetPosition();
     virtual int GetSize();
     virtual int GetType();
     virtual String GetFileName();
@@ -297,7 +299,7 @@ public:
     virtual void Skip();
     virtual String GetName();
     virtual int GetLevel() { return level; }
-    virtual int GetPosition() { return position; }
+    virtual unsigned int GetPosition() { return position; }
     virtual int GetSize() { return size; }
     virtual int GetType() { return type; }
     virtual String GetFileName();

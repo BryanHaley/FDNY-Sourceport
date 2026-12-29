@@ -43,7 +43,7 @@ void PlayerRescueEnt::Move(bool walking, bool controls, float aimPart, Vec3 aim,
             if (game->GetControls()->IsHeld("ACTION")) {
                 tools[activeTool]->OnActionHold();
                 if (activeTool == TOOL_HOSE)
-                    session->players.current->stats.AddStat("Gallons Sprayed", (int)(gameClock.delta * 1000.0));
+                    session->players.current->GetStats().AddStat("Gallons Sprayed", (int)(gameClock.delta * 1000.0));
             }
             if (game->GetControls()->WasReleased("ACTION"))
                 tools[activeTool]->OnActionRelease();
@@ -62,7 +62,7 @@ void PlayerRescueEnt::Move(bool walking, bool controls, float aimPart, Vec3 aim,
     view.TurnX(pitch);
     view.Orthonormalize();
 
-    if (state == PLAYER_CROUCHING || climbed || steadyView)
+    if (state == PLAYER_CROUCHING || climbed || flying)
         mover.SetSnapOnArrival(true);
     mover.Tick();
 
@@ -81,13 +81,13 @@ void PlayerRescueEnt::Move(bool walking, bool controls, float aimPart, Vec3 aim,
 
 void PlayerRescueEnt::CountVictims()
 {
-    victims = 0;
+    victims.total = 0;
     EntityListIter all;
     while (Entity* entity = all.GetNext()) {
         if (entity->layer == LAYER_VICTIM)
-            victims++;
+            victims.total++;
     }
-    session->players.current->stats.SetStat("Rescues", victims);
+    session->players.current->GetStats().SetStat("Rescues", victims.total);
     zones.RebuildZoneOccupants();
 }
 
@@ -105,7 +105,7 @@ void PlayerRescueEnt::BroadcastCarryState(bool carrying)
 
 void PlayerRescueEnt::Tick()
 {
-    if (victims < 0)
+    if (victims.total < 0)
         CountVictims();
     chatter.Update();
     hud.Update();
@@ -114,14 +114,14 @@ void PlayerRescueEnt::Tick()
     ScriptActor::Tick();
     static Xform ears;
     ears = XformToWorld(*this);
-    game->sound->UpdateListener(ears);
+    game->GetSound()->UpdateListener(ears);
     feet = ears.position - ears.GetAxisY() * 60.0f;
 }
 
 void PlayerRescueEnt::Restart(bool keepVictim)
 {
-    restarts++;
     position = passOutPosition;
+    restarts++;
     if (carried) {
         carried->DropAtPlayer(this);
         BroadcastCarryState(false);
@@ -151,7 +151,7 @@ void PlayerRescueEnt::Restart(bool keepVictim)
             name = String("POFighter") + name;
             data->name = new char[name.Length() + 1];
             name.CopyTo(data->name, name.Length() + 1);
-            data->id = 1000;
+            data->spawnMessage = 1000;
             data->type = "herodown";
             data->rotation = 0.0f;
             data->reach = 20.0f;
@@ -161,8 +161,8 @@ void PlayerRescueEnt::Restart(bool keepVictim)
             spawn->id = 0;
             spawn->SetUserData(data);
             Spawn(spawn);
-            victims++;
-            session->players.current->stats.SetStat("Rescues", victims);
+            victims.total++;
+            session->players.current->GetStats().SetStat("Rescues", victims.total);
             fallen++;
         }
         (GenErr(SOURCE_FILE, 935) << "Firefighters down = " << fallen).Commit(LOG_NOTE);
@@ -197,7 +197,7 @@ void PlayerRescueEnt::BeginCarrySurvivor(VictimRescueEnt* victim)
 void PlayerRescueEnt::UpdateZonesAndWin()
 {
     zones.RebuildZoneOccupants();
-    if (GetVictimsLeft() > 0)
+    if (victims.GetLeft() > 0)
         return;
 
     PtrArray<BoundsTriggerEnt> exits;
@@ -220,7 +220,8 @@ void PlayerRescueEnt::UpdateZonesAndWin()
             exitZones.Append(exitZone);
     }
 
-    if (exitZones.Count() == 0) {
+    bool canLeave = exitZones.Count() == 0;
+    if (canLeave) {
         WinLevel();
         return;
     }
@@ -241,7 +242,7 @@ void PlayerRescueEnt::UpdateZonesAndWin()
 
 bool PlayerRescueEnt::FinalExit()
 {
-    if (GetVictimsLeft() == 0) {
+    if (victims.GetLeft() == 0) {
         WinLevel();
         return true;
     }
@@ -251,7 +252,7 @@ bool PlayerRescueEnt::FinalExit()
 
 bool PlayerRescueEnt::FinalExitLoadMap(String map)
 {
-    if (GetVictimsLeft() == 0) {
+    if (victims.GetLeft() == 0) {
         String path(GetLevelPath(map));
         if (!FileExists(path)) {
             (GenErr(SOURCE_FILE, 1417) << "File not found: " << path).Commit(LOG_NOTE);

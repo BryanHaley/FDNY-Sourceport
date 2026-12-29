@@ -29,6 +29,7 @@ public:
 class SparkEmitter : public Emitter {
 public:
     SparkEmitter();
+    ~SparkEmitter() {}
     void Update()
     {
         if (running)
@@ -44,6 +45,7 @@ public:
 class SprinklerEmitter : public Emitter {
 public:
     SprinklerEmitter() {}
+    ~SprinklerEmitter() {}
     void Start();
     void Stop();
     void Update();
@@ -61,6 +63,7 @@ public:
     enum Kind { SMOKE = 1, STEAM = 2 };
 
     CloudEmitter(int kind);
+    ~CloudEmitter() {}
     void Update();
     void Init();
 
@@ -93,7 +96,7 @@ enum EmitterType { EMITTER_SPARKS = 1, EMITTER_SPRINKLER, EMITTER_STEAM, EMITTER
 
 // What the level editor knows about an emitter
 struct MiscEmitterData {
-    int unknown;
+    int spawnMessage;
     char* name;
     int type;
     float rotation; // hours of a clock

@@ -44,11 +44,11 @@ bool WorldEntity::TakeHeat(Entity* other, Contact* contact)
     Vec3 hit, normal;
     Bounds* bounds = other->GetBounds();
     if (bounds) {
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         if (render->TraceToFloor(bounds->center, bounds->min, bounds->max, bounds->move, hit, normal)) {
             contact->normal = normal;
             contact->position = hit;
-            contact->entity = this;
+            contact->other = this;
             contact->velocity = Vec3(0.0f, 0.0f, 0.0f);
             contact->time = 0.0f;
             return true;
@@ -60,11 +60,11 @@ bool WorldEntity::TakeHeat(Entity* other, Contact* contact)
 void WorldEntity::PostSpawn()
 {
     (GenErr(SOURCE_FILE, 54) << "ROCWorldEntity: Loading world from \"" << mapName << "\".").Commit(LOG_MESSAGE);
-    game->render->LoadWorldGeometry(mapName);
+    game->GetRender()->LoadWorldGeometry(mapName);
     int added = 0;
-    game->classes->ResetIter();
-    while (EntClassRegistrar* type = game->classes->IterNext()) {
-        ROCRender* render = game->render;
+    game->GetClasses()->ResetIter();
+    while (EntClassRegistrar* type = game->GetClasses()->IterNext()) {
+        ROCRender* render = game->GetRender();
         render->BeginEntityIter(type->key.name);
         while (void* data = render->NextEntityUserData()) {
             EntityCreateStruct* spawn = new EntityCreateStruct;

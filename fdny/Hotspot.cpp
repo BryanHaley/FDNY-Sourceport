@@ -61,7 +61,7 @@ Hotspot::Hotspot(Entity* player, HosePathPoint* point)
         fire->model = models[i];
         fire->douseTime = douseTimes[i];
         EntityCreateStruct* create = new EntityCreateStruct;
-        EntClassRegistrar* type = game->classes->Find(ClassKey("RCS_WindowFire", 100));
+        EntClassRegistrar* type = game->GetClasses()->Find(ClassKey("RCS_WindowFire", 100));
         create->SetOwner(type);
         create->id = 0;
         create->SetUserData(fire);

@@ -146,10 +146,10 @@ void VictimRescueEnt::RegisterSpawnSpot(const Vec3& position, float direction)
 // Whether a victim that walks around can take this step
 bool VictimRescueEnt::CanReachOffset(const Vec3& offset)
 {
-    ROCRender* render = game->render;
+    ROCRender* render = game->GetRender();
     Vec3 to(roamTarget + offset);
     if (session->debugVictims) {
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         render->DrawTube(to, to + Vec3(0.0f, 24.0f, 0.0f), 0, 255, 0, 5.0f);
     }
 
@@ -182,6 +182,7 @@ bool VictimRescueEnt::CanReachOffset(const Vec3& offset)
 
 // Chooses the next step once the last one is almost done: towards the player when they see each other,
 // away from the player who comes close, or else straight on
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void VictimRescueEnt::AdvanceRoamTarget()
 {
     Vec3 step;
@@ -197,13 +198,13 @@ void VictimRescueEnt::AdvanceRoamTarget()
             return;
         stuck = false;
     } else {
-        Vec3 player(game->player->GetTransform()->position);
+        Vec3 player(game->GetPlayer()->GetTransform()->position);
         if (roamTarget.IsWithin(player, 432.0f) && GetTransform()->AngleToPoint(player) < 45.0f &&
-            roc_SegmentClearLOS_ActiveWorld(roamTarget, player, false)) {
+            IsLineClearInLevel(roamTarget, player, false)) {
             step = 12.0f * (player - roamTarget).Normalized();
             float distance = (player - roamTarget).LengthSquared();
-            if (game->player->carried || distance < 2304.0f ||
-                game->player->GetTransform()->AngleToPoint(roamTarget) > 45.0f)
+            if (game->GetPlayer()->carried || distance < 2304.0f ||
+                game->GetPlayer()->GetTransform()->AngleToPoint(roamTarget) > 45.0f)
                 step = -step;
             else if (distance < 36864.0f)
                 RandomBelow(15);
@@ -216,7 +217,7 @@ void VictimRescueEnt::AdvanceRoamTarget()
             step.Y = 0.0f;
             free = CanReachOffset(step);
             if (!free) {
-                step /= 2.0f;
+                step = step / 2.0f;
                 step = step.RotatedY(30.0f);
                 free = CanReachOffset(step);
                 if (!free) {
@@ -234,12 +235,12 @@ void VictimRescueEnt::AdvanceRoamTarget()
     lastRoamTarget = roamTarget;
     roamTarget += step;
 }
+#pragma float_control(pop)
 
 void VictimRescueEnt::UpdateRoamMovement()
 {
     if (session->debugVictims) {
-        ROCRender* render = game->render;
-        render->DrawTube(roamTarget, roamTarget + Vec3(0.0f, 24.0f, 0.0f), 0, 0, 255, 5.0f);
+        game->GetRender()->DrawTube(roamTarget, roamTarget + Vec3(0.0f, 24.0f, 0.0f), 0, 0, 255, 5.0f);
     }
     AdvanceRoamTarget();
     Vec3 way(roamTarget - position);
@@ -283,7 +284,7 @@ void VictimRescueEnt::PostSpawn()
     }
     if (modelIndex == MIXED_VICTIM)
         modelIndex = RandomBelow(3) + 11;
-    if (!game->render->GetActor(modelIndex)) {
+    if (!game->GetRender()->GetActor(modelIndex)) {
         (GenErr(SOURCE_FILE, 96) << "TE_VictimRescue (" << data->name << "): ERROR! Model #" << modelIndex
                                  << " does not exist for Victim Type \"" << data->type << "\". Victim will not be created.")
             .Commit(LOG_MESSAGE);
@@ -294,7 +295,7 @@ void VictimRescueEnt::PostSpawn()
         .Commit(LOG_MESSAGE);
 
     yaw = 0.0f;
-    model->Init(game->render, 2, modelIndex, false);
+    model->Init(game->GetRender(), 2, modelIndex, false);
     model->ResetAxes();
     model->scale.Set(2.0f, 2.0f, 2.0f);
     model->position = Vec3(model->position.X, model->position.Y - 25.0f, model->position.Z);
@@ -456,14 +457,14 @@ void VictimRescueEnt::Render()
     (GenErr(SOURCE_FILE, 143) << "TE_VictimRescue (" << data->name << "): Spawning at spot# " << index + 1 << " of "
                               << spots.Count() << " available spots. ")
         .Commit(LOG_MESSAGE);
-    ForceSpawnSpot(index);
-    SnapToFloor();
+    if (ForceSpawnSpot(index))
+        SnapToFloor();
 
     // Each victim with the same model wears the next set of clothes
     static std::map<int, int> nextSkin;
     geActor* actor = model->actor->actor;
-    int skin = 0;
     std::map<int, int>::iterator found = nextSkin.find(modelIndex);
+    int skin = 0;
     if (found != nextSkin.end())
         skin = found->second;
     if (skin >= geActor_GetMaterialCount(actor)) {
@@ -475,8 +476,8 @@ void VictimRescueEnt::Render()
         geActor_SetMaterial(actor, 0, bitmap, red, green, blue);
     }
     nextSkin[modelIndex] = skin + 1;
-    if (game->player)
-        game->player->victims = -1; // count them again
+    if (game->GetPlayer())
+        game->GetPlayer()->victims.total = -1; // count them again
     ADD_LEVEL_LINE(data->line1)
     ADD_LEVEL_LINE(data->line2)
     ADD_LEVEL_LINE(data->line3)

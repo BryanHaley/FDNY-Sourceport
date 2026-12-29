@@ -11,15 +11,6 @@ class MainWindow;
 class ModelInstance;
 class ROCRender;
 
-extern "C" {
-// Exported by the engine, but missing from its header
-__declspec(dllimport) geBoolean GENESISCC geActor_RenderPrep(geActor* actor, geWorld* world);
-__declspec(dllimport) geBoolean GENESISCC geActor_Render(const geActor* actor, geEngine* engine, geWorld* world, geCamera* camera, int clip);
-__declspec(dllimport) void geEngine_FlushPipeline(geEngine* engine);
-__declspec(dllimport) void geEngine_EnableAppLog(geEngine* engine, void (*report)(unsigned int, const char*, const char*, int));
-__declspec(dllimport) int geEntity_GetUserDataSizeForClass(geWorld* world, const char* className);
-}
-
 // Something that is drawn each frame. It belongs to the renderer, which deletes it after Release().
 class Renderable {
 public:
@@ -161,6 +152,7 @@ public:
     float SetMotionTime(float time);
     void SetMotion(int index);
     int GetMotion();
+    geActor* GetActor() { return actor; }
     void SetMotionByName(String name);
     bool ApplyPose();
     void GetBounds(float& radiusSquared, Vec3& center);
@@ -300,7 +292,7 @@ public:
     bool Init(ROCRender* render, int kind, int actor, bool onScreen);
     void PrepareForRender();
     void AttachChild(ModelInstance* child);
-    void SetMotionEnabled(bool enabled);
+    void SetVisible(bool on);
     void SetMotion(int index);
     void SetMotionByName(String name);
     float AdvanceMotionTime(float time);
@@ -308,8 +300,8 @@ public:
     Bounds* GetBounds();
 
     bool changed;
-    bool motionEnabled;
-    bool looping;
+    bool visible;
+    bool alwaysDrawn;
     int id;
     int kind;
     ROCRender* render;

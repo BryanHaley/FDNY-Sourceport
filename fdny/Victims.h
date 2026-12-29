@@ -28,6 +28,11 @@ public:
     float radiusSquared;
 };
 
+inline void ConstructAt(VictimObstacle* at, const VictimObstacle& from)
+{
+    new (at) PlacedItem<VictimObstacle>((const PlacedItem<VictimObstacle>&)from);
+}
+
 // One of the places where a victim can be when the level starts
 struct SpawnSpot {
     Vec3 position;
@@ -44,7 +49,7 @@ class VictimRescueEnt : public ModelEntity, public ScriptTrigger {
 public:
     // What the level editor knows about it. It has to keep its layout.
     struct Data {
-        int id;
+        int spawnMessage;
         Vec3 position;
         char* name;
         char* type;

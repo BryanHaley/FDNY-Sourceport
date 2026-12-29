@@ -23,7 +23,7 @@ enum { SPRINKLER_ACTOR = 9, SPRINKLER_BITMAP = 4 };
     FLAME->vertices[CORNER].Y = AT.Y; \
     FLAME->vertices[CORNER].Z = AT.Z;
 
-enum { TORCH_FLAMES = 3, WALL_FLAMES = 4, FLAME_FLAGS = 160 };
+enum { TORCH_FLAMES = 3, WALL_FLAMES = 4, FLAME_FLAGS = GE_RENDER_ADD | GE_RENDER_DO_NOT_OCCLUDE_OTHERS };
 
 void MiscEmitterEnt::OnQueueEmpty()
 {
@@ -67,9 +67,10 @@ void MiscEmitterEnt::Tick()
 {
     isNear = false;
     if (emitter) {
-        if ((game->player->GetTransform()->position - emitter->Edit()->position).LengthSquared() > LISTEN_DISTANCE_SQUARED)
+        if ((game->GetPlayer()->GetTransform()->position - emitter->Edit()->position).LengthSquared() > LISTEN_DISTANCE_SQUARED)
             return;
-        if (!roc_PointMightBeVisible(game->render, emitter->Edit()->position))
+        ROCRender* render = game->GetRender();
+        if (!MightBeVisible(render, emitter->Edit()->position))
             return;
         isNear = true;
         emitter->Update();
@@ -83,7 +84,7 @@ void MiscEmitterEnt::Place()
     float turn = (float)(HoursToDegrees(-data->rotation) - 180.0);
     float pitch = data->pitch * 90.0f;
     emitter->Edit()->ResetAxes();
-    emitter->Edit()->TurnY(turn);
+    emitter->Edit()->RotateY(turn);
     emitter->Edit()->TurnX(pitch);
     emitter->Edit()->scale.Set(size, size, size);
     emitter->Edit()->position = data->position;
@@ -242,7 +243,9 @@ void FlameEmitter::Update()
                 z = nextZ;
                 right = left;
             }
-            Vec3 middle = PointToParent(world, Vec3(0, 100, 0));
+            // The moved point is not used, so the radius is always 100
+            Vec3 middle(0, 100, 0);
+            PointToParent(world, middle);
             radius = middle.Length();
             start = world.position;
             end = Vec3(0, radius, nextZ);
@@ -266,7 +269,7 @@ void FlameEmitter::Update()
         }
     }
     for (int i = 0; i < flames.Count(); i++)
-        flames[i]->Render(game->render);
+        flames[i]->Render(game->GetRender());
 }
 
 void FlameEmitter::Touch(Entity* entity)
@@ -279,8 +282,8 @@ void FlameEmitter::Touch(Entity* entity)
     if (kind == WALL && (flames[0]->frame < 3 || flames[0]->frame > 11))
         return;
     Bounds* bounds = entity->GetBounds();
-    Vec3 where;
     float depth = 0;
+    Vec3 where;
     SegmentTouchesSphere(start, end, radius, bounds->center, bounds->radius, &where, &depth);
     float damage = Limit((float)(depth * strength * 0.75), 0, 100);
     if (!IsZero(damage))
@@ -325,7 +328,7 @@ CloudEmitter::CloudEmitter(int kind)
 void CloudEmitter::Init()
 {
     if (kind == SMOKE) {
-        particles.SetRenderManager(game->render, &effectCurves.smoke, false);
+        particles.SetRenderManager(game->GetRender(), &effectCurves.smoke, false);
         particles.minCount = 1;
         particles.maxCount = 2;
         particles.minWait = 0.075f;
@@ -337,11 +340,11 @@ void CloudEmitter::Init()
         particles.minScale = 0.8f;
         particles.maxScale = 1.2f;
         particles.scale = 1;
-        particles.renderFlags = 32;
+        particles.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
         particles.accel.Set(0, 75, 0);
         particles.limit = 15;
     } else if (kind == STEAM) {
-        particles.SetRenderManager(game->render, &effectCurves.steam, false);
+        particles.SetRenderManager(game->GetRender(), &effectCurves.steam, false);
         particles.minCount = 1;
         particles.maxCount = 1;
         particles.minWait = 0.01f;
@@ -353,7 +356,7 @@ void CloudEmitter::Init()
         particles.minScale = 0.75f;
         particles.maxScale = 1.5f;
         particles.scale = 1;
-        particles.renderFlags = 32;
+        particles.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
         particles.accel.Set(0, 75, 0);
         particles.limit = 25;
     }
@@ -368,7 +371,7 @@ void CloudEmitter::Update()
 
 void SparkEmitter::Init()
 {
-    particles.SetRenderManager(game->render, &effectCurves.spark, false);
+    particles.SetRenderManager(game->GetRender(), &effectCurves.spark, false);
 }
 
 SparkEmitter::SparkEmitter()
@@ -384,7 +387,7 @@ SparkEmitter::SparkEmitter()
     particles.minScale = 0.8f;
     particles.maxScale = 1.2f;
     particles.scale = 0.5f;
-    particles.renderFlags = 32;
+    particles.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
     particles.accel.Set(0, -200, 0);
 }
 
@@ -392,14 +395,14 @@ void SprinklerEmitter::Start()
 {
     running = true;
     sound.PlayLoop();
-    model.SetMotionEnabled(true);
+    model.SetVisible(true);
 }
 
 void SprinklerEmitter::Stop()
 {
     running = false;
     sound.Stop();
-    model.SetMotionEnabled(false);
+    model.SetVisible(false);
 }
 
 void SprinklerEmitter::Update()
@@ -407,10 +410,10 @@ void SprinklerEmitter::Update()
     if (!running)
         return;
     model.scale.Set(RandomInRange(1.0f, 2.0f), RandomInRange(1.0f, 2.0f), RandomInRange(0.5f, 1.0f));
-    model.TurnY((RandomInRange(-180.0f, 180.0f) + 15000.0f) * frameDelta);
+    model.TurnY((RandomInRange(-180.0f, 180.0f) + 15000.0f) * gameClock.delta);
     if (isNew) {
         geActor* actor = model.actor->actor;
-        geBitmap* bitmap = game->render->GetTexture(SPRINKLER_BITMAP, true);
+        geBitmap* bitmap = game->GetRender()->GetTexture(SPRINKLER_BITMAP, true);
         geActor_SetMaterial(actor, 0, bitmap, 232, 232, 232);
         Vec3 up(0, 1, 0);
         geActor_SetLightingOptions(actor, FALSE, &up, 0, 0, 0, 255, 255, 255, FALSE, 0, NULL, 0);
@@ -431,14 +434,14 @@ void SprinklerEmitter::Touch(Entity* entity)
     if (distance > SPRINKLER_REACH * SPRINKLER_REACH)
         return;
     distance = (float)sqrt(distance);
-    if (asin(Dot(way, down) / distance) > PI / 4)
+    if (acos(Dot(way, down) / distance) > PI / 4)
         return;
     hits.Add(entity, model.position, 1.0f);
 }
 
 void SprinklerEmitter::Init()
 {
-    model.Init(game->render, 2, SPRINKLER_ACTOR, false);
+    model.Init(game->GetRender(), 2, SPRINKLER_ACTOR, false);
     model.TurnX(-90);
     model.parent = this;
     isNew = true;

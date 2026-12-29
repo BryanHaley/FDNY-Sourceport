@@ -1,6 +1,8 @@
 #include "Fire.h"
 #include <math.h>
 
+float noAxis;
+
 Vec3 Xform::ToLocal(Vec3 point)
 {
     return PointFromParent(*this, point);
@@ -245,7 +247,7 @@ void Xform::Turn(Vec3 axis, float angle)
 {
     float radians = angle * DEGREES_TO_RADIANS;
     float half = radians * 0.5f;
-    float w = (float)cos(half);
+    float w = geFloat_Rounded((float)cos(half));
     Vec3 v = (float)sin(half) * axis.Normalized();
     if (!AreParallel(axis, axisX))
         axisX = w * w * axisX + v * Dot(v, axisX) + 2 * w * Cross(v, axisX) + Cross(v, Cross(v, axisX));
@@ -387,12 +389,12 @@ void Xform::ToGenesis(geXForm3d* to)
 
 float Vec3::AngleTo(Vec3& other)
 {
-    return (float)(asin(Dot(*this, other) / (other.Length() * Length())) * 57.29577951308232);
+    return (float)(acos(Dot(*this, other) / (other.Length() * Length())) * 57.29577951308232);
 }
 
 float Vec3::AngleToRadians(Vec3& other)
 {
-    return (float)asin(Dot(*this, other) / (other.Length() * Length()));
+    return (float)acos(Dot(*this, other) / (other.Length() * Length()));
 }
 
 ostream& operator<<(ostream& stream, const Vec3& vector)
@@ -404,9 +406,9 @@ ostream& operator<<(ostream& stream, const Vec3& vector)
 Vec3 TurnTowards(const Vec3& from, const Vec3& to, float part)
 {
     Vec3 axis = Cross(from, to).Normalized();
-    float angle = (float)asin(Dot(from, to));
+    float angle = (float)acos(Dot(from, to));
     float half = angle * part * 0.5f;
-    float w = (float)cos(half);
+    float w = geFloat_Rounded((float)cos(half));
     Vec3 v = (float)sin(half) * axis;
     return w * w * from + v * Dot(v, from) + 2 * w * Cross(v, from) + Cross(v, Cross(v, from));
 }
@@ -453,7 +455,7 @@ bool AlmostEqual(float a, float b, int bits)
     if (second.exponent > exponent)
         exponent = second.exponent;
     if (exponent == 255)
-        return a == b ? true : false;
+        return a == b;
     if (exponent == 0) {
         int difference = first.fraction - second.fraction;
         if (difference < 0)

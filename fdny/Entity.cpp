@@ -55,21 +55,21 @@ Entity::Entity(EntityCreateStruct* spawn)
 
 void Entity::RegisterHandle()
 {
-    EntityHandleTable* handles = game->handles;
+    EntityHandleTable* handles = game->GetHandles();
     if (handles)
         handle = handles->Alloc(this);
 }
 
 void Entity::ReleaseHandle()
 {
-    if (game->handles)
-        game->handles->Free(&handle);
+    if (game->GetHandles())
+        game->GetHandles()->Free(&handle);
 }
 
 Entity* Entity::FindEntity(const EntityHandle& handle)
 {
-    if (game->handles)
-        return game->handles->Deref(handle);
+    if (game->GetHandles())
+        return game->GetHandles()->Deref(handle);
     return 0;
 }
 
@@ -85,13 +85,13 @@ void Entity::PostMessage(EntityHandle to, int message, void* data)
 
 Entity::~Entity()
 {
-    if (game->handles)
-        game->handles->Free(&handle);
+    if (game->GetHandles())
+        game->GetHandles()->Free(&handle);
 }
 
 void Entity::Unlink()
 {
-    if (game->handles)
-        game->handles->Free(&handle);
+    if (game->GetHandles())
+        game->GetHandles()->Free(&handle);
     unlinked = true;
 }

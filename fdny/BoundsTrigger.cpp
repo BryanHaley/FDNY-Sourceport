@@ -28,7 +28,7 @@ void BoundsTriggerEnt::OnQueueEmpty()
     if (blinking) {
         if (!data->model)
             (GenErr(SOURCE_FILE, 88) << "BoundsTrigger \"" << data->name << "\" has no model").Commit(LOG_FATAL);
-        int time = (int)(gameTimeMs * (2.0 / 3)) % -1000;
+        int time = (int)(gameClock.time * (2.0 / 3)) % -1000;
         bool shown = time < 500 ? false : time < 600 ? true : time < 700 ? false : time < 800 ? true : time >= 900;
         geWorld_ModelSetFlags(data->model, shown ? GE_MODEL_RENDER_NORMAL : 0);
     }
@@ -49,7 +49,7 @@ void BoundsTriggerEnt::PostSpawn()
 {
     ScriptActor::Init(data->name, GetHandle());
     if (data->model) {
-        box.SetFromModel(game->render->GetWorld(), data->model);
+        box.SetFromModel(game->GetRender()->GetWorld(), data->model);
         geWorld_ModelSetFlags(data->model, 0);
         if (box.Volume() < 0.001)
             (GenErr(SOURCE_FILE, 42) << "TE_BoundsTrigger: Model with zero volume: \"" << String(name) << "\".").Commit(LOG_MESSAGE);
@@ -76,7 +76,7 @@ void BoundsTriggerEnt::PostSpawn()
 bool BoundsTriggerEnt::MakeZone(String zone)
 {
     (GenErr(SOURCE_FILE, 153) << "TE_BoundsTrigger:: Making zone of \"" << String(name) << "\": \"" << String(zone) << "\".").Commit(LOG_MESSAGE);
-    game->player->zones.AddTriggerToNamedZone(this, zone);
+    game->GetPlayer()->zones.AddTriggerToNamedZone(this, zone);
     return true;
 }
 

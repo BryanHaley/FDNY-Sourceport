@@ -41,7 +41,7 @@ public:
 // A dial with a needle
 class HudGauge {
 public:
-    HudGauge() {}
+    HudGauge() : pivotX(0), pivotY(0) {}
 
     void SetImages(ROCRender* render, ParticleCurve* dial, ParticleCurve* needle);
     void SetBitmaps(ROCRender* render, int dial, int needle);
@@ -53,7 +53,7 @@ public:
     void SetRect(const Rect& rect, float needleWidth, float needleTail, float needleLength, float pivotX, float pivotY,
         float range);
 
-    Point pivot;
+    int pivotX, pivotY;
     Rect needleRect;
     float range; // degrees between empty and full
     Sprite dial;

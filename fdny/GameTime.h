@@ -38,6 +38,3 @@ public:
 };
 extern GameClock gameClock;
 
-extern unsigned int gameTimeMs; // gameClock.time
-extern float frameDelta;        // gameClock.delta
-extern float devPerf_fps;       // gameClock.fps

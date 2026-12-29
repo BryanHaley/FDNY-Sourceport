@@ -14,32 +14,32 @@ const char TEXT_COLOR[] = ":\n^(255,255,255)";
 
 void RescueBot::ArmChatterTimer()
 {
-    nextChatter = gameTimeMs + 120000;
+    nextChatter = gameClock.time + 120000;
     nextChatter += RandomBelow(120000);
 }
 
 // After one message the next one waits a little
 void RescueBot::DelayTimers()
 {
-    if (nextChatter > gameTimeMs)
+    if (nextChatter > gameClock.time)
         nextChatter += 10000;
-    if (nextRescue > gameTimeMs)
+    if (nextRescue > gameClock.time)
         nextRescue += 10000;
 }
 
 // The first rescue comes when a part of the time for the level is over
 void RescueBot::ArmRescueTimer()
 {
-    float seconds = game->player->timeLeft;
+    float seconds = game->GetPlayer()->timeLeft;
     if (seconds < 180.0f)
         seconds = 180.0f;
     else if (seconds > 7200.0f)
         seconds = 7200.0f;
     unsigned int first = seconds * 1000.0f * session->ByDifficulty(0.6, 0.75, 1.0);
-    if (gameTimeMs < first) {
+    if (gameClock.time < first) {
         nextRescue = first + RandomBelow(30000);
     } else {
-        nextRescue = gameTimeMs + session->ByDifficulty(1.0, 2.0, 1000.0) * 60000.0f;
+        nextRescue = gameClock.time + session->ByDifficulty(1.0, 2.0, 1000.0) * 60000.0f;
         nextRescue += RandomBelow(60000);
     }
 }
@@ -59,7 +59,7 @@ String RescueBot::PickCompanion()
     if (i >= player)
         i++;
     String name(players[i]->name);
-    RichText_StripCaretParenTags(name);
+    StripLinks(name);
     return name;
 }
 
@@ -67,16 +67,15 @@ void RescueBot::BeginRescue(VictimRescueEnt* victim, const String& zone)
 {
     String text = NAME_COLOR + PickCompanion() + ", from " + zone + TEXT_COLOR;
     String line = foundLines.Edit(RandomBelow(foundLines.Count()));
-    String found;
-    text += found.Format(line.Text(), victim->GetTypeRecord().Text());
-    game->player->hud.ShowRescueMessage(text, 8.0f);
-    (GenErr(SOURCE_FILE, 205) << "RESCUEBOT: Rescuing " << victim->GetDebugName() << " (" << victim->GetType()
+    text += String().Format(line.Text(), victim->GetTypeRecord().Text());
+    game->GetPlayer()->hud.ShowRescueMessage(text, 8.0f);
+    (GenErr(SOURCE_FILE, 205) << "RESCUEBOT: Rescuing " << victim->GetName() << " (" << victim->GetType()
                               << ") in " << zone)
         .Commit(LOG_NOTE);
-    game->player->victimsRescuedByBot++;
+    game->GetPlayer()->victims.rescuedByBot++;
     victim->OnBotRescueBegin();
     rescued = victim;
-    dropOffTime = RandomBelow(4000) + gameTimeMs + 4000;
+    dropOffTime = RandomBelow(4000) + gameClock.time + 4000;
 }
 
 void RescueBot::Init()
@@ -103,19 +102,20 @@ void RescueBot::Init()
 // Takes the first victim that is in another room, out of sight and not near the player
 void RescueBot::TryStartRescue()
 {
-    PlayerRescueEnt* player = game->player;
+    PlayerRescueEnt* player = game->GetPlayer();
     if (rescued) {
         (GenErr(SOURCE_FILE, 156) << "RESCUEBOT: Already rescuing someone").Commit(LOG_NOTE);
         return;
     }
-    for (NameTreeIter<MapZone> i = player->zones.Begin(); !i.AtEnd(); i.Next()) {
+    NameTreeIter<MapZone> i = player->zones.Begin();
+    for (; !i.AtEnd(); i.Next()) {
         MapZone& zone = i.Value();
-        if (&zone == player->zone)
+        if (&zone == player->GetZone())
             continue;
         for (int n = 0; n < zone.victims.Count(); n++) {
             VictimRescueEnt* victim = zone.victims[n];
             if ((victim->state == VICTIM_WAITING || victim->state == VICTIM_ROAMING) && !victim->noRescueBot
-                && !roc_SegmentClearLOS_ActiveWorld(victim->GetTransform()->position, player->GetTransform()->position, 0)
+                && !IsLineClearInLevel(victim->GetTransform()->position, player->GetTransform()->position, 0)
                 && !((victim->GetTransform()->position - player->GetTransform()->position).Length() < 600.0)) {
                 BeginRescue(victim, zone.name);
                 return;
@@ -129,8 +129,8 @@ void RescueBot::Think()
 {
     if (!enabled)
         return;
-    unsigned int now = gameTimeMs;
-    PlayerRescueEnt* player = game->player;
+    unsigned int now = gameClock.time;
+    PlayerRescueEnt* player = game->GetPlayer();
     if (player->state == PLAYER_PASSED_OUT)
         return;
     if (rescued && now > dropOffTime) {
@@ -147,8 +147,8 @@ void RescueBot::Think()
     if (developerMode && game->GetControls()->WasPressed("DBG_ACTIVATE_RESCUEBOT"))
         nextRescue = now + 1;
     if (now > nextRescue) {
-        int most = player->victims * session->ByDifficulty(0.4, 0.25, 0.0) + 0.5;
-        if (player->victimsRescuedByBot < most)
+        int most = player->victims.total * session->ByDifficulty(0.4, 0.25, 0.0) + 0.5;
+        if (player->victims.rescuedByBot < most)
             TryStartRescue();
         else
             (GenErr(SOURCE_FILE, 100) << "RESCUEBOT: Exceeded maximum of " << most << " victims").Commit(LOG_NOTE);
@@ -158,7 +158,8 @@ void RescueBot::Think()
         String line = chatterLines.Edit(RandomBelow(chatterLines.Count()));
         String text = NAME_COLOR + PickCompanion() + TEXT_COLOR;
         text += line.Text();
-        game->player->hud.ShowRescueMessage(text, 6.0f);
+        // Shows the line alone: the name in text is never seen
+        game->GetPlayer()->hud.ShowRescueMessage(line, 6.0f);
         DelayTimers();
         ArmChatterTimer();
     }

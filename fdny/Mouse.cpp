@@ -1,6 +1,9 @@
 #include "Mouse.h"
 #include <windows.h>
 
+// How deep calls are written in place, as in the original
+#pragma inline_depth(0)
+
 static int buttons;
 static int mouseX, mouseY;
 static MouseButtonHandler buttonHandler;
@@ -23,12 +26,12 @@ void ReleaseMouse()
     }
 }
 
-void WINAPI ClipCursorTo(int left, int right, int top, int bottom)
+void WINAPI ClipCursorTo(int left, int top, int right, int bottom)
 {
     RECT area;
     area.left = left;
-    area.right = right;
     area.top = top;
+    area.right = right;
     area.bottom = bottom;
     ClipCursor(&area);
 }

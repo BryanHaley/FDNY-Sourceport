@@ -13,7 +13,7 @@ void WaterImpactFx::Setup(bool withDrops)
     curve.AddKey(1, 0.5f, 1.0f, 1.0f, Vec3(0.9f, 0.9f, 1.0f));
     curve.AddKey(1, 0.5f, 0.0f, 3.0f, Vec3(1.0f, 1.0f, 1.0f));
     curve.flags = curve.flags & ~ANIM_LOOP | ANIM_STOP_AT_END;
-    drops.SetRenderManager(game->render, &curve, true);
+    drops.SetRenderManager(game->GetRender(), &curve, true);
     drops.limit = 5;
     drops.minCount = 1;
     drops.maxCount = 2;
@@ -26,13 +26,13 @@ void WaterImpactFx::Setup(bool withDrops)
     drops.minScale = 2.0f;
     drops.maxScale = 5.0f;
     drops.scale = 1.0f;
-    drops.renderFlags = GE_RENDER_NO_FOG;
+    drops.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
     drops.accel.Set(0.0f, 20.0f, 0.0f);
 }
 
 void WaterImpactFx::Draw()
 {
-    geBitmap* bitmap = game->render->GetTexture(4, true);
+    geBitmap* bitmap = game->GetRender()->GetTexture(4, true);
     // Two ragged cones, one inside the other. The first corner is their tip.
     float radii[2] = { width, (float)(width * 0.75) };
     float lengths[2] = { length, length + length };
@@ -40,19 +40,24 @@ void WaterImpactFx::Draw()
     corners[0].X = position.X;
     corners[0].Y = position.Y;
     corners[0].Z = position.Z;
+    corners[0].a = 255.0f;
     corners[0].u = 0.5f;
     corners[0].v = 0.0f;
+    corners[1].a = 255.0f;
     corners[1].v = 1.0f;
+    corners[2].a = 255.0f;
     corners[2].v = 1.0f;
-    for (int i = 0; i < 3; i++)
-        corners[i].r = corners[i].g = corners[i].b = corners[i].a = 255.0f;
+    corners[0].r = corners[0].g = corners[0].b = 255.0f;
+    corners[1].r = corners[1].g = corners[1].b = 255.0f;
+    corners[2].r = corners[2].g = corners[2].b = 255.0f;
     Vec3 edge;
     for (int cone = 0; cone < 2; cone++) {
         for (int step = 0; step < 6; step++) {
             float turn = step * 0.2f;
             float radius = (RandomFloat() + 1.0) * 0.5 * radii[cone];
+            float depth = (RandomFloat() * 0.25 + 0.75) * lengths[cone];
             double angle = turn * (GE_PI * 2.0);
-            edge.Set(cos(angle) * radius, sin(angle) * radius, (RandomFloat() * 0.25 + 0.75) * lengths[cone]);
+            edge.Set(cos(angle) * radius, sin(angle) * radius, depth);
             edge = PointToParent(*this, edge);
             if (step == 0) {
                 corners[1].X = edge.X;
@@ -66,8 +71,8 @@ void WaterImpactFx::Draw()
             corners[2].Z = edge.Z;
             corners[2].u = turn * 3.0f;
             corners[0].u = corners[2].u;
-            geWorld_AddPolyOnce(game->render->GetWorld(), corners, 3, bitmap, bitmap ? GE_TEXTURED_POLY : GE_GOURAUD_POLY,
-                GE_RENDER_NO_FOG, 1.0f);
+            geWorld_AddPolyOnce(game->GetRender()->GetWorld(), corners, 3, bitmap, bitmap ? GE_TEXTURED_POLY : GE_GOURAUD_POLY,
+                GE_RENDER_DO_NOT_OCCLUDE_OTHERS, 1.0f);
             corners[1].X = corners[2].X;
             corners[1].Y = corners[2].Y;
             corners[1].Z = corners[2].Z;

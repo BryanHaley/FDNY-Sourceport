@@ -1,0 +1,44 @@
+#include <windows.h>
+
+#define ICON_GAME 106
+#define DIALOG_MODES 101
+#define LIST_MODES 1000
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+ICON_GAME ICON "fdny.ico"
+
+#ifdef FDNY_MODERN
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 2, 3, 0, 0
+PRODUCTVERSION 2, 3, 0, 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "FDNY Firefighter: American Hero"
+            VALUE "FileVersion", "2.03"
+            VALUE "ProductName", "FDNY Firefighter: American Hero"
+            VALUE "ProductVersion", "2.03"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+#endif
+
+DIALOG_MODES DIALOG 0, 0, 319, 159
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Video Driver Selection"
+FONT 8, "MS Sans Serif"
+BEGIN
+    DEFPUSHBUTTON "OK", IDOK, 197, 138, 50, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 262, 138, 50, 14
+    LISTBOX LIST_MODES, 7, 20, 305, 111, LBS_NOTIFY | LBS_SORT | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Please select a video driver and mode:", -1, 7, 7, 123, 8
+END

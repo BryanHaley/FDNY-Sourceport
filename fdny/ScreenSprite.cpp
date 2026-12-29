@@ -2,14 +2,15 @@
 #include "Window.h"
 #include <math.h>
 
-// How the engine draws the picture, and the next picture of an animation over it
+// How the engine draws the picture, and the next picture of an animation over it. The flags of the next picture
+// are those of an older version of the engine, so it does not get what was meant
 enum SpriteRenderFlags {
-    RENDER_PICTURE = 0x36,
-    RENDER_PICTURE_NO_FOG = 0x80,
-    RENDER_PICTURE_SHARP = 0x100,
-    RENDER_NEXT = 0xd,
-    RENDER_NEXT_NO_FOG = 0x20,
-    RENDER_NEXT_SHARP = 0x40,
+    RENDER_PICTURE = GE_RENDER_LAST | GE_RENDER_ALPHA | GE_RENDER_DO_NOT_OCCLUDE_SELF | GE_RENDER_DO_NOT_OCCLUDE_OTHERS,
+    RENDER_PICTURE_ADD = GE_RENDER_ADD,
+    RENDER_PICTURE_SHARP = GE_RENDER_NO_FILTER,
+    RENDER_NEXT = GE_RENDER_FIRST | GE_RENDER_ALPHA | GE_RENDER_BLEND,
+    RENDER_NEXT_ADD = GE_RENDER_DO_NOT_OCCLUDE_OTHERS,
+    RENDER_NEXT_SHARP = GE_RENDER_CLAMP_UV,
 };
 
 enum { SPRITE_PRIORITY = 10000 };
@@ -89,8 +90,8 @@ Sprite::~Sprite()
 {
     if (animation)
         delete animation;
-    if (game && game->render)
-        game->render->RemoveRenderable(this);
+    if (game && game->GetRender())
+        game->GetRender()->RemoveRenderable(this);
 }
 
 void Sprite::Render()
@@ -112,7 +113,7 @@ void Sprite::Render()
             animation->AdvanceSpawn();
         shown = animation->playing;
         animation->EvalAlphaRamp(alpha, nextAlpha);
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         picture = animation->GetCurrentBitmap(render);
         color = animation->EvalColorRamp();
         TintCorner(0, color);
@@ -120,7 +121,7 @@ void Sprite::Render()
         TintCorner(2, color);
         TintCorner(3, color);
     } else if (bitmap >= 0) {
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         picture = render->GetTexture(bitmap, 1);
     }
     corners[0].u = clippedPlaces[0].X;
@@ -133,10 +134,10 @@ void Sprite::Render()
     corners[3].v = clippedPlaces[3].Y;
     if (!alphaSet)
         corners[3].a = corners[2].a = corners[1].a = corners[0].a = alpha;
-    geEngine_RenderPoly(game->render->window->engine, corners, 4, picture,
-        (pixelAligned ? RENDER_PICTURE_SHARP : 0) | (noFog ? RENDER_PICTURE_NO_FOG : 0) | RENDER_PICTURE);
+    geEngine_RenderPoly(game->GetRender()->window->engine, corners, 4, picture,
+        (pixelAligned ? RENDER_PICTURE_SHARP : 0) | (additive ? RENDER_PICTURE_ADD : 0) | RENDER_PICTURE);
     if (!alphaSet && animation && animation->flags & ANIM_CROSSFADE && animation->GetCurrentKey() != animation->GetNextKey()) {
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         picture = animation->GetNextBitmap(render);
         if (!picture)
             return;
@@ -148,8 +149,8 @@ void Sprite::Render()
             TintCorner(3, color);
         }
         corners[3].a = corners[2].a = corners[1].a = corners[0].a = nextAlpha;
-        geEngine_RenderPoly(game->render->window->engine, corners, 4, picture,
-            (pixelAligned ? RENDER_NEXT_SHARP : 0) | (noFog ? RENDER_NEXT_NO_FOG : 0) | RENDER_NEXT);
+        geEngine_RenderPoly(game->GetRender()->window->engine, corners, 4, picture,
+            (pixelAligned ? RENDER_NEXT_SHARP : 0) | (additive ? RENDER_NEXT_ADD : 0) | RENDER_NEXT);
     }
 }
 
@@ -166,10 +167,10 @@ void Sprite::UpdatePixelAlign()
     if (screenViewport.width != 640 || screenViewport.height != 480)
         return;
     if (animation) {
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         picture = animation->GetCurrentBitmap(render);
     } else if (bitmap >= 0) {
-        ROCRender* render = game->render;
+        ROCRender* render = game->GetRender();
         picture = render->GetTexture(bitmap, 1);
     } else {
         return;
@@ -188,9 +189,10 @@ void Sprite::UpdatePixelAlign()
 
 void Sprite::CommitCoords()
 {
-    Vec3* to = clippedPlaces;
-    for (int i = 0; i < 4; i++)
-        to[i] = places[i];
+    clippedPlaces[0] = places[0];
+    clippedPlaces[1] = places[1];
+    clippedPlaces[2] = places[2];
+    clippedPlaces[3] = places[3];
     onScreen = screenViewport.ClipQuad(corners, clippedPlaces);
 }
 
@@ -219,13 +221,6 @@ void Sprite::SetTintRGB(const Vec3& color)
         SetCornerColor(i, color);
 }
 
-Vec3 Vec3::RotatedZ(float angle) const
-{
-    float turn = angle * DEGREES_TO_RADIANS;
-    float c = cos(turn), s = sin(turn);
-    return Vec3(c * X - s * Y, s * X + c * Y, Z);
-}
-
 void Sprite::SetCornerPosition(int corner, const Point& place)
 {
     if (corner >= 0 && corner < 4) {
@@ -237,7 +232,7 @@ void Sprite::SetCornerPosition(int corner, const Point& place)
 
 void Sprite::SetRectLTRB(int32 left, int32 top, int32 right, int32 bottom, Rect* area)
 {
-    if (!game->render)
+    if (!game->GetRender())
         return;
     screenViewport.MapVirtToReal(left, top);
     screenViewport.MapVirtToReal(right, bottom);
@@ -263,17 +258,17 @@ void Sprite::SetRectLTRB(int32 left, int32 top, int32 right, int32 bottom, Rect*
 // Shows the bitmap in its own size
 void Sprite::SetPosAutoSize(int x, int y)
 {
-    if (!game->render)
+    if (!game->GetRender())
         return;
     int width = 0, height = 0;
     if (animation) {
-        geBitmap* picture = animation->GetCurrentBitmap(game->render);
+        geBitmap* picture = animation->GetCurrentBitmap(game->GetRender());
         if (picture) {
             width = geBitmap_Width(picture);
             height = geBitmap_Height(picture);
         }
     } else if (bitmap >= 0) {
-        geBitmap* picture = game->render->GetTexture(bitmap, 1);
+        geBitmap* picture = game->GetRender()->GetTexture(bitmap, 1);
         width = geBitmap_Width(picture);
         height = geBitmap_Height(picture);
     } else {
@@ -286,15 +281,14 @@ void Sprite::RotateAround(int32 x, int32 y, float degrees)
 {
     Vec3 arm;
     screenViewport.MapVirtToReal(x, y);
-    float midX = x, midY = y;
     for (int i = 0; i < 4; i++) {
-        corners[i].x -= midX;
-        corners[i].y -= midY;
+        corners[i].x -= x;
+        corners[i].y -= y;
         arm.X = corners[i].x;
         arm.Y = corners[i].y;
         arm = arm.RotatedZ(degrees);
-        corners[i].x = midX + arm.X;
-        corners[i].y = midY + arm.Y;
+        corners[i].x = x + arm.X;
+        corners[i].y = y + arm.Y;
     }
     CommitCoords();
     pixelAligned = false;
@@ -322,7 +316,7 @@ void Sprite::ApplyBitmap(bool addToRender)
     priority = next;
     nextSpritePriority = next + 1;
     if (addToRender)
-        game->render->AddRenderable(this, 0);
+        game->GetRender()->AddRenderable(this, 0);
     for (int i = 0; i < 4; i++) {
         corners[i].r = 255.0f;
         corners[i].g = 255.0f;
@@ -336,7 +330,7 @@ void Sprite::ApplyBitmap(bool addToRender)
     alphaSet = false;
     SetPosAutoSize(0, 0);
     tint.Set(1.0f, 1.0f, 1.0f);
-    noFog = false;
+    additive = false;
     pixelAligned = false;
 }
 

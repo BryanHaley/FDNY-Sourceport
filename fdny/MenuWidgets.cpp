@@ -155,7 +155,7 @@ void MenuWidget_ImageButton::OnMouseDown(const Point& at)
 void MenuWidget_ImageButtonGlow::Render()
 {
     flash.Render();
-    glowAlpha += frameDelta * glowSpeed;
+    glowAlpha += gameClock.delta * glowSpeed;
     if (glowAlpha > 0) {
         if (glowAlpha > 1)
             glowAlpha = 1;
@@ -227,8 +227,8 @@ MenuWidget_ImageButtonGlow::MenuWidget_ImageButtonGlow(MenuScreen* screen, int i
     flash.SetParticleDef(&this->screen->menus->flashCurve, 0);
     glow.SetParticleDef(&this->screen->menus->glowCurve, 0);
     glow.depth = 100;
-    flash.noFog = true;
-    glow.noFog = true;
+    flash.additive = true;
+    glow.additive = true;
     glowAlpha = 0;
     SetGlowMargins(0, 100);
     flash.SetVisible(0);
@@ -310,7 +310,7 @@ void MenuScreen::AddGlowButtons(SArray<GlowButton>& buttons, bool fromLeft)
         if (fromLeft)
             x += buttons.Edit(i).width + 40;
         else if (i < buttons.Count() - 1)
-            x -= buttons.Edit(i + 1).width + 40;
+            x = x - (buttons.Edit(i + 1).width + 40);
     }
 }
 
@@ -318,10 +318,10 @@ MenuScreen::MenuScreen(MenuManager* menus, int background, int title)
 {
     this->menus = menus;
     pressed = NULL;
-    ROCRender* render = game->render;
+    ROCRender* render = game->GetRender();
     this->background = render->GetBitmap(background, 1);
     if (title >= 0) {
-        render = game->render;
+        render = game->GetRender();
         this->title = render->GetBitmap(title, 1);
     } else {
         this->title = NULL;
@@ -397,7 +397,7 @@ void MenuWidget_ListRow::SetPlayer(TPlayerInfo* player)
     int difficulty = 1;
     if (this->player) {
         name = this->player->name;
-        TLevelInfo* next = session->levels.FindByIndex(this->player->lastFinished + 1);
+        TLevelInfo* next = session->levels.FindByIndex(this->player->GetLastFinished() + 1);
         if (next)
             level = next->title;
         difficulty = this->player->difficulty;

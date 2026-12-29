@@ -51,8 +51,8 @@ void DirectionCue::Stop()
 
 void DirectionCue::Start(bool down, float seconds)
 {
-    startTime = gameTimeMs - 10;
-    endTime = gameTimeMs + seconds * 1000.0f;
+    startTime = gameClock.time - 10;
+    endTime = gameClock.time + seconds * 1000.0f;
     if (down) {
         from = -256;
         to = 736;
@@ -83,14 +83,14 @@ void DamagePanels::Hide()
 void SlideSprite::Start()
 {
     Sprite::SetVisible(true);
-    startTime = gameTimeMs;
+    startTime = gameClock.time;
     SetRect(track.EvalRect(0.0f), 0);
 }
 
 void SlideSprite::Update()
 {
     if (IsShown())
-        SetRect(track.EvalRect((gameTimeMs - startTime) * 0.001), 0);
+        SetRect(track.EvalRect((gameClock.time - startTime) * 0.001), 0);
 }
 
 void HudPanel::SetVisible(bool visible)
@@ -107,11 +107,11 @@ void HudPanel::Update()
 {
     if (!active)
         return;
-    if (gameTimeMs > endTime) {
+    if (gameClock.time > endTime) {
         SetVisible(false);
         return;
     }
-    float alpha = (endTime - gameTimeMs) * 0.001;
+    float alpha = (endTime - gameClock.time) * 0.001;
     if (alpha > 1.0f)
         alpha = 1.0f;
     text.SetAlpha(alpha);
@@ -150,8 +150,8 @@ void BonusPopup::Start()
 
 void DirectionCue::Update()
 {
-    if (gameTimeMs > startTime && gameTimeMs < endTime) {
-        float top = (float)(gameTimeMs - startTime) / (int)(endTime - startTime) * (to - from) + from;
+    if (gameClock.time > startTime && gameClock.time < endTime) {
+        float top = (float)(gameClock.time - startTime) / (int)(endTime - startTime) * (to - from) + from;
         visor.SetUVRect(0.1f, 0.1f, 1.0f, 1.0f);
         visor.SetRect(Rect(0, top, 640, top + 256.0f), 0);
         visor.SetVisible(true);
@@ -199,15 +199,15 @@ void DamagePanels::Update(float burn)
     }
     lastBurn = burn;
 
-    bool warn = game->player->state != PLAYER_PASSED_OUT && burn > 0.75;
+    bool warn = game->GetPlayer()->state != PLAYER_PASSED_OUT && burn > 0.75;
     warning.SetVisible(warn);
     if (warn)
-        game->player->hud.message.SetVisible(false);
+        game->GetPlayer()->hud.message.SetVisible(false);
 
-    sides[SIDE_FRONT].SetVisible(game->player->burnFront);
-    sides[SIDE_BEHIND].SetVisible(game->player->burnBehind);
-    sides[SIDE_LEFT].SetVisible(game->player->burnLeft);
-    sides[SIDE_RIGHT].SetVisible(game->player->burnRight);
+    sides[SIDE_FRONT].SetVisible(game->GetPlayer()->burnFront);
+    sides[SIDE_BEHIND].SetVisible(game->GetPlayer()->burnBehind);
+    sides[SIDE_LEFT].SetVisible(game->GetPlayer()->burnLeft);
+    sides[SIDE_RIGHT].SetVisible(game->GetPlayer()->burnRight);
 }
 
 void HudPanel::Hide()
@@ -227,7 +227,7 @@ void RescueHud::ShowMissionText(float seconds, String text)
     messageCurve[0]->seconds = seconds * 0.75;
     messageCurve[1]->seconds = seconds * 0.25;
     message.animation->PlayFrom(0);
-    messageStart = gameTimeMs;
+    messageStart = gameClock.time;
     Rect area(120, 40, 520, 440);
     message.SetText(text, area, TEXT_MIDDLE, TEXT_MIDDLE);
 }
@@ -264,10 +264,10 @@ void DamagePanels::Init()
 
     flameCurve.AddKey(700, 0.25f, 1.0f, 0.25f, Vec3(1.0f, 1.0f, 1.0f));
     flameCurve.AddKey(700, 0.1f, 1.0f, 0.25f, Vec3(1.0f, 0.0f, 0.0f));
-    int x = (outside.Left + outside.Right) / 2;
-    int y = (outside.Top + outside.Bottom) / 2;
-    flame.SetParticleDef(&flameCurve, true);
     int size = (outside.Bottom - outside.Top) * 2;
+    int y = (outside.Top + outside.Bottom) / 2;
+    int x = (outside.Left + outside.Right) / 2;
+    flame.SetParticleDef(&flameCurve, true);
     flame.SetRectLTRB(x - size / 2, y - size / 2, x + size / 2, y + size / 2, 0);
     flame.animates = false;
 
@@ -297,7 +297,7 @@ void HudPanel::Init()
 void HudPanel::ShowMessage(const String& text, float seconds)
 {
     SetVisible(true);
-    endTime = gameTimeMs + seconds * 1000.0f;
+    endTime = gameClock.time + seconds * 1000.0f;
     sound.Play(PLAY_ONCE);
     static Rect textArea(140, 210, 400, 450);
     this->text.SetText(text, textArea, TEXT_NEAR, TEXT_MIDDLE);
@@ -319,7 +319,7 @@ void HudPanel::ShowMessage(const String& text, float seconds)
 
 void RescueHud::Reset()
 {
-    startTime = gameTimeMs;
+    startTime = gameClock.time;
     shownOxygen = 0.0f;
     oxygenLow = true;
     message.animates = true;
@@ -331,7 +331,7 @@ void RescueHud::Reset()
     carryIcon.Sprite::SetVisible(false);
     liftIcon.Sprite::SetVisible(false);
     String text;
-    int left = player->GetVictimsLeft();
+    int left = player->victims.GetLeft();
     if (session->players.current->difficulty == HARD) {
         if (left == 1)
             text.Format("One of our own is down!");
@@ -354,10 +354,11 @@ void RescueHud::OnEvent(int event, int tool)
     } else if (event == HUD_VICTIM_RESCUED) {
         rescued.Start();
         carryIcon.Sprite::SetVisible(false);
-        startTime = gameTimeMs;
+        startTime = gameClock.time;
         String text;
-        int left = player->GetVictimsLeft();
-        if (left > 0) {
+        int left = player->victims.GetLeft();
+        bool someLeft = left > 0;
+        if (someLeft) {
             if (left == 1)
                 text = "There's still one survivor remaining!";
             else
@@ -427,7 +428,8 @@ void RescueHud::Init(ROCRender* render, PlayerRescueEnt* player)
     sprites.AddOrReuse(&carryIcon);
     sprites.AddOrReuse(&liftIcon);
 
-    if (developerMode) {
+    bool showDetails = developerMode;
+    if (showDetails) {
         slowIcon.SetBitmap(1100, true);
         slowIcon.SetPosAutoSize(500, 0);
         slowIcon.SetVisible(false);
@@ -509,7 +511,7 @@ void RescueHud::Init(ROCRender* render, PlayerRescueEnt* player)
 
     messageCurve.AddKey(HudFont_GetBitmapId(1), 1.0f, 1.0f, 1.0f, Vec3(1.0f, 1.0f, 1.0f));
     messageCurve.AddKey(HudFont_GetBitmapId(1), 1.0f, 1.0f, 1.0f, Vec3(1.0f, 1.0f, 1.0f));
-    messageCurve.AddKey(HudFont_GetBitmapId(1), 1.0f, 0.0f, 1.0f, Vec3(1.0f, 1.0f, 1.0f));
+    messageCurve.AddKey(HudFont_GetBitmapId(1), 1.0f, 0.0f, 1.0, Vec3(1.0f, 1.0f, 1.0f));
     message.InitWithParticleNode(1, &messageCurve, true);
     labels.AddOrReuse(&message);
 
@@ -530,7 +532,7 @@ void RescueHud::Init(ROCRender* render, PlayerRescueEnt* player)
 void RescueHud::Update()
 {
     if (developerMode) {
-        if (devPerf_fps < 15.0)
+        if (gameClock.averageFps < 15.0)
             slowIcon.SetVisible(true);
         else
             slowIcon.SetVisible(false);
@@ -571,7 +573,7 @@ void RescueHud::Update()
             oxygenLow = true;
         }
 
-        if (gameTimeMs > messageStart && gameTimeMs < messageSeconds * 1000.0f + messageStart)
+        if (gameClock.time > messageStart && gameClock.time < messageSeconds * 1000.0f + messageStart)
             message.SetVisible(true);
         else
             message.SetVisible(false);
@@ -604,8 +606,8 @@ void RescueHud::Update()
             bonus.Update(player->GetBonusPoints());
         else
             bonus.SetVisible(false);
-        if (player->victimsRescued != 0)
-            rescued.Update(player->victimsRescued);
+        if (player->victims.rescued != 0)
+            rescued.Update(player->victims.rescued);
         else
             rescued.SetVisible(false);
         radio.Update();

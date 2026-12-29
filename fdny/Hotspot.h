@@ -3,19 +3,19 @@
 
 // A place on the way of the fire engine that looks at something
 struct HoseLookAtPoint {
-    int unknown;
+    int spawnMessage;
     Vec3 position;
 };
 
 // A place on the way of the fire engine, out of the level file. With fires it is a hotspot.
 struct HosePathPoint {
-    int unknown;
+    int spawnMessage;
     Vec3 position;
     HosePathPoint* next;
     HoseLookAtPoint* lookAt;
     int isHotspot;
     HosePathPoint* nextHotspot;
-    int unused;
+    int nextHotspotDirection; // is not used
     int isFirst;     // cleared once the hose has been there
     float timeLimit; // seconds
     float maxThrust;

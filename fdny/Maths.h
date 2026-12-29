@@ -14,9 +14,15 @@ extern float noAxis;
 // The level editor gives directions as hours of a clock
 inline double HoursToDegrees(float hours)
 {
-    double turns = hours * (1.0 / 12);
-    return turns * 360.0;
+    return hours * (1.0 / 12) * 360.0;
 }
+
+// The original's compiler added the last product first. The last digit depends on the order.
+#ifdef FDNY_MODERN
+#define SUM3(A, B, C) ((C) + (B) + (A))
+#else
+#define SUM3(A, B, C) A + B + C
+#endif
 
 // A point or a direction
 class Vec3 : public geVec3d {
@@ -79,7 +85,9 @@ public:
     }
     Vec3& operator/=(float scale)
     {
-        *this *= 1.0f / scale;
+        X /= scale;
+        Y /= scale;
+        Z /= scale;
         return *this;
     }
     float& operator[](int axis)
@@ -94,7 +102,7 @@ public:
         }
         return noAxis;
     }
-    float LengthSquared() const { return X * X + Y * Y + Z * Z; }
+    float LengthSquared() const { return SUM3(X * X, Y * Y, Z * Z); }
     float Length() const { return (float)sqrt(LengthSquared()); }
     void Normalize()
     {
@@ -104,7 +112,7 @@ public:
         *this /= length;
     }
     // Without a check for a length of 0
-    void MakeUnit()
+    __forceinline void MakeUnit()
     {
         double scale = 1.0 / sqrt(LengthSquared());
         X = scale * X;
@@ -121,7 +129,8 @@ public:
     void SetLength(float length)
     {
         Normalize();
-        if (X < 1e-28 && X > -1e-28)
+        float x = X;
+        if (x < 1e-28 && x > -1e-28)
             X = length;
         else
             *this *= length;
@@ -131,18 +140,24 @@ public:
         float x = X - other.X;
         float y = Y - other.Y;
         float z = Z - other.Z;
-        return x * x + y * y + z * z < distance * distance ? true : false;
+        return x * x + y * y + z * z < distance * distance;
     }
 
     // In degrees
     Vec3 RotatedY(float angle) const
     {
         float radians = angle * DEGREES_TO_RADIANS;
-        float c = (float)cos(radians);
-        float s = (float)sin(radians);
+        float c = geFloat_Rounded((float)cos(radians));
+        float s = geFloat_Rounded((float)sin(radians));
         return Vec3(c * X + s * Z, Y, c * Z - s * X);
     }
-    Vec3 RotatedZ(float angle) const;
+    Vec3 RotatedZ(float angle) const
+    {
+        float radians = angle * DEGREES_TO_RADIANS;
+        float c = geFloat_Rounded((float)cos(radians));
+        float s = geFloat_Rounded((float)sin(radians));
+        return Vec3(c * X - s * Y, s * X + c * Y, Z);
+    }
     // In degrees, and in radians
     float AngleTo(Vec3& other);
     float AngleToRadians(Vec3& other);
@@ -189,13 +204,15 @@ inline Vec3 operator/(const Vec3& a, float scale)
     result /= scale;
     return result;
 }
-NOINLINE bool operator==(const Vec3& a, const Vec3& b)
+inline NOINLINE bool operator==(const Vec3& a, const Vec3& b)
 {
     if (!AlmostEqual(a.X, b.X, 2))
         return false;
     if (!AlmostEqual(a.Z, b.Z, 2))
         return false;
-    return AlmostEqual(a.Y, b.Y, 2);
+    if (!AlmostEqual(a.Y, b.Y, 2))
+        return false;
+    return true;
 }
 // Not the opposite of ==: whether all three numbers differ
 inline bool operator!=(const Vec3& a, const Vec3& b)
@@ -208,7 +225,7 @@ inline bool operator!=(const Vec3& a, const Vec3& b)
 }
 inline float Dot(const Vec3& a, const Vec3& b)
 {
-    return a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+    return SUM3(a.X * b.X, a.Y * b.Y, a.Z * b.Z);
 }
 inline Vec3 Cross(const Vec3& a, const Vec3& b)
 {

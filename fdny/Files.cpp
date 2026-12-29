@@ -125,11 +125,13 @@ bool FileExists(String path)
     return find != INVALID_HANDLE_VALUE;
 }
 
+#ifndef FDNY_MODERN // today there is only one kind of stream
 std::ostream& operator<<(std::ostream& stream, const String& text)
 {
     stream << text.Text();
     return stream;
 }
+#endif
 
 bool CreateFolders(String path)
 {

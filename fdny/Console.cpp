@@ -7,6 +7,8 @@
 #define SOURCE_FILE "main\\console.cpp"
 #define HISTORY_FILE "history.txt"
 
+Console* console;
+
 const int HISTORY_SIZE = 200;
 const int LINE_COUNT = 300;
 const int WATCH_COUNT = 5;
@@ -20,14 +22,15 @@ bool Console::IsOpen()
 
 int Console::GetVisibleLines()
 {
-    return mode == FULL ? FULL_LINES : HALF_LINES;
+    if (mode == FULL)
+        return FULL_LINES;
+    return HALF_LINES;
 }
 
 void Console::ScrollDown()
 {
     if (scroll != -1) {
-        scroll++;
-        if (scroll >= lines.Count() - GetVisibleLines())
+        if (++scroll >= lines.Count() - GetVisibleLines())
             scroll = -1;
     }
 }
@@ -65,8 +68,8 @@ void Console::OnChar(char c, bool control, bool alt)
 
 void Console::LoadFont()
 {
-    if (game->render->GetTexture(label.bitmap, 0) == NULL) {
-        if (!game->render->AddTexture(label.bitmap, "data\\sprites\\confont.bmp", "data\\sprites\\confont_a.bmp")) {
+    if (game->GetRender()->GetTexture(label.bitmap, 0) == NULL) {
+        if (!game->GetRender()->AddTexture(label.bitmap, "data\\sprites\\confont.bmp", "data\\sprites\\confont_a.bmp")) {
             (GenErr(SOURCE_FILE, 104) << "Unable to load console font texture: "
                 << String("data\\sprites\\confont.bmp").EnclosedCopy('"', '"', true)).Commit(LOG_FATAL);
         }
@@ -84,12 +87,13 @@ Console::Console(int width, int height)
     y = 0;
     scroll = -1;
     mode = CLOSED;
-    LineEditCfg cfg = input.GetConfig();
+    LineEditCfg cfg;
+    input.GetConfig(cfg);
     cfg.cursorText = "^(0,255,0)_^(255,255,0)";
     input.SetConfig(cfg);
     label.Init(3, false, -1);
-    inputLabel.Init(3, false, -1);
     lineHeight = label.font->height;
+    inputLabel.Init(3, false, -1);
     charWidth = label.font->width - label.font->overlap;
     back.SetColorRGB(Vec3(0, 0, 0), false);
     back.SetAlpha(0.5f);
@@ -128,7 +132,7 @@ void Console::Render()
 {
     if (mode == CLOSED)
         return;
-    if (game->render->GetTexture(label.bitmap, 0) == NULL)
+    if (game->GetRender()->GetTexture(label.bitmap, 0) == NULL)
         (GenErr(SOURCE_FILE, 126) << "Console font texture not loaded").Commit(LOG_FATAL);
     Rect area(10, 10, 620, 460);
     int count = GetVisibleLines();
@@ -157,13 +161,14 @@ void Console::Render()
         first = false;
         text += (top + used < lines.Count() ? lines.Edit(top + used) : String("")).Text();
     }
-    if (text != shown) {
+    if (shown != text) {
         label.SetTextLayout(text, area, false, 0);
         shown = text;
     }
-    if (mode == FULL) {
+    bool showInput = mode == FULL;
+    if (showInput) {
         String line = "^(0,255,0)--> ^(255,255,0)";
-        line += input.GetDisplayString().Text();
+        line = line + input.GetDisplayString().Text();
         inputLabel.SetText(line, area, false, 1);
     }
     area.Inflate(4);
@@ -228,7 +233,7 @@ void Console::AddHistory(String line)
         history.Remove(0);
     history.Add(line);
     historyAt = history.Count();
-    ofstream file(HISTORY_FILE, ios::app);
+    ofstream file(HISTORY_FILE, ios::ate);
     file << line.Text();
     file << endl;
 }
@@ -296,10 +301,16 @@ void Console::OnKeyDown(int key, bool control, bool alt)
         }
         break;
     case VK_LEFT:
-        input.HandleEditKey(control ? EDIT_WORD_LEFT : EDIT_LEFT);
+        if (control)
+            input.HandleEditKey(EDIT_WORD_LEFT);
+        else
+            input.HandleEditKey(EDIT_LEFT);
         break;
     case VK_RIGHT:
-        input.HandleEditKey(control ? EDIT_WORD_RIGHT : EDIT_RIGHT);
+        if (control)
+            input.HandleEditKey(EDIT_WORD_RIGHT);
+        else
+            input.HandleEditKey(EDIT_RIGHT);
         break;
     case VK_HOME:
         input.HandleEditKey(EDIT_HOME);
@@ -308,10 +319,16 @@ void Console::OnKeyDown(int key, bool control, bool alt)
         input.HandleEditKey(EDIT_END);
         break;
     case VK_BACK:
-        input.HandleEditKey(control ? EDIT_CLEAR : EDIT_BACKSPACE);
+        if (control)
+            input.HandleEditKey(EDIT_CLEAR);
+        else
+            input.HandleEditKey(EDIT_BACKSPACE);
         break;
     case VK_DELETE:
-        input.HandleEditKey(control ? EDIT_CLEAR : EDIT_DELETE);
+        if (control)
+            input.HandleEditKey(EDIT_CLEAR);
+        else
+            input.HandleEditKey(EDIT_DELETE);
         break;
     case VK_RETURN:
         AddLine("--> " + input.GetText());

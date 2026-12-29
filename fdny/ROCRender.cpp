@@ -91,7 +91,7 @@ void ROCRender::DrawDebugQuad(int left, int top, int right, int bottom)
     corners[3].y = (float)bottom;
     corners[3].z = 4000.0f;
     corners[3].a = 0.0f;
-    geEngine_RenderPoly(window->engine, corners, 4, NULL, 22);
+    geEngine_RenderPoly(window->engine, corners, 4, NULL, GE_RENDER_LAST | GE_RENDER_ALPHA | GE_RENDER_DO_NOT_OCCLUDE_SELF);
 }
 
 void ROCRender::SetBackground(geBitmap* bitmap)
@@ -124,10 +124,11 @@ bool ROCRender::TraceToFloor(const Vec3& position, const Vec3& min, const Vec3& 
 {
     if (!GetWorld())
         return false;
-    geVec3d from = position, to, boxMin, boxMax;
+    geVec3d from, to, boxMin, boxMax;
     to.X = position.X + move.X;
     to.Y = position.Y + move.Y;
     to.Z = position.Z + move.Z;
+    from = position;
     boxMin = min;
     boxMax = max;
     GE_Collision collision;
@@ -149,7 +150,7 @@ bool ROCRender::IsSolid(const Vec3& position, const Vec3& min, const Vec3& max)
     GE_Contents contents;
     if (!geWorld_GetContents(GetWorld(), &at, &boxMin, &boxMax, GE_COLLIDE_MODELS, 0, NULL, NULL, &contents))
         return false;
-    return (contents.Contents & 67) != 0;
+    return (contents.Contents & 67) != 0 ? true : false;
 }
 
 void ROCRender::BeginEntityIter(char* className)
@@ -196,11 +197,11 @@ void ROCRender::DrawTube(const Vec3& from, const Vec3& to, int red, int green, i
     frame.scale.Set(radius, radius, radius);
 
     Vec3 points[2];
-    float light = 0.0f;
+    double light = 0.0f;
     for (i = 0; i < 4; i++) {
-        float lastLight = light;
         points[1] = points[0];
         double angle = i * (2.0f / 3) * PI;
+        float lastLight = light;
         Vec3 direction((float)cos(angle), (float)sin(angle), 0.0f);
         light = (direction.Y + 1.0) * 0.5;
         points[0] = DirectionToParent(frame, direction);
@@ -230,7 +231,7 @@ void ROCRender::DrawTube(const Vec3& from, const Vec3& to, int red, int green, i
         corners[2].X = points[1].X + to.X;
         corners[2].Y = points[1].Y + to.Y;
         corners[2].Z = points[1].Z + to.Z;
-        geWorld_AddPolyOnce(GetWorld(), corners, 4, NULL, GE_GOURAUD_POLY, 32, 1.0f);
+        geWorld_AddPolyOnce(GetWorld(), corners, 4, NULL, GE_GOURAUD_POLY, GE_RENDER_DO_NOT_OCCLUDE_OTHERS, 1.0f);
     }
 }
 
@@ -290,7 +291,7 @@ void TWorldResources::PreloadActors()
         return;
     for (int i = 0; i < actors.count; i++) {
         actors[i]->actor = geActor_Create(actors[i]->def->GetActorDef());
-        geWorld_AddActor(world, actors[i]->actor, GE_ACTOR_COLLIDE, -1);
+        geWorld_AddActor(world, actors[i]->actor, GE_ACTOR_RENDER_ALWAYS, -1);
         geWorld_RemoveActor(world, actors[i]->actor);
     }
 }
@@ -422,11 +423,13 @@ int ROCRender::CreateActor(int id, ActorInstance*& actor, ModelInstance* owner, 
     return nextId - 1;
 }
 
+static int* nowhere; // to crash on purpose
+
 void ROCRender::RenderFrame(Callback callback)
 {
     if (developerMode) {
         if (game->GetControls()->IsHeld("DBG_CRASH_TEST"))
-            *(int*)0 = 0xDEADBEEF;
+            *nowhere = 0xDEADBEEF;
     }
     GetResources()->CreateRenderables();
     PtrArray<Renderable> shown;
@@ -446,23 +449,23 @@ void ROCRender::RenderFrame(Callback callback)
                 shown.Append(renderable);
         }
     }
-    if (session->loading == 2)
-        return;
-    qsort(shown.items, shown.count, sizeof(Renderable*), CompareRenderables);
-    geBoolean clip = 0;
-    float distance;
-    if (camera)
-        geCamera_GetFarClipPlane(camera, &clip, &distance);
-    geEngine_BeginFrame(window->engine, NULL, inMenu || !level.world || clip);
-    for (i = 0; i < shown.count; i++)
-        shown[i]->Draw();
-    if (window->console)
-        window->console->Render();
-    if (callback) {
-        geEngine_FlushPipeline(window->engine);
-        callback();
+    if (session->loading != 2) {
+        qsort(shown.items, shown.count, sizeof(Renderable*), CompareRenderables);
+        geBoolean clip = 0;
+        float distance;
+        if (camera)
+            geCamera_GetFarClipPlane(camera, &clip, &distance);
+        geEngine_BeginFrame(window->engine, NULL, inMenu || !level.world || clip);
+        for (i = 0; i < shown.count; i++)
+            shown[i]->Draw();
+        if (window->console)
+            window->console->Render();
+        if (callback) {
+            geEngine_FlushPipeline(window->engine);
+            callback();
+        }
+        geEngine_EndFrame(window->engine);
     }
-    geEngine_EndFrame(window->engine);
 }
 
 TWorldResources::ResourceFile::ResourceFile(const char* file, const char* alphaFile, int id, ActorDef* def)
@@ -510,7 +513,7 @@ bool TWorldResources::RegisterActor(int id, const char* file)
         resource->id = id;
         resource->def = new ActorDef(file);
         resource->actor = geActor_Create(resource->def->GetActorDef());
-        geWorld_AddActor(world, resource->actor, GE_ACTOR_COLLIDE, -1);
+        geWorld_AddActor(world, resource->actor, GE_ACTOR_RENDER_ALWAYS, -1);
         geWorld_RemoveActor(world, resource->actor);
     } else {
         actorFiles.Append(new ResourceFile(file, 0, id, 0));

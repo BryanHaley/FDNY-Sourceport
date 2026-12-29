@@ -39,7 +39,7 @@ public:
 
     int GetLength() const { return text.Length(); }
     String GetText() const { return text; }
-    LineEditCfg GetConfig() const { return cfg; }
+    void GetConfig(LineEditCfg& result) const { result = cfg; }
     void SetConfig(const LineEditCfg& cfg) { this->cfg = cfg; }
     void Clear()
     {

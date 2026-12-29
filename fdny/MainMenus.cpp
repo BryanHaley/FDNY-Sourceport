@@ -234,7 +234,7 @@ void MenuScreen_Credits::Draw()
     black.a = 255;
     geEngine_FillRect(mainWindow->engine, &back, &black);
 
-    line += frameDelta * 1.75;
+    line += gameClock.delta * 1.75;
     float height = labels[0].font->height * labels[0].scaleY + 4;
     int visible = (place.Height() + height) / height;
     int first = (int)line - visible;
@@ -249,7 +249,8 @@ void MenuScreen_Credits::Draw()
             while (at < 0)
                 at += lineCount;
         }
-        if (at >= 0) {
+        bool hasLine = at >= 0;
+        if (hasLine) {
             // Fade in at the bottom and out at the top
             float edge = 0.25 * place.Height(), alpha = 1;
             if (row.Top < place.Top + edge)
@@ -352,24 +353,24 @@ MenuScreen_Main::MenuScreen_Main(MenuManager* menus) : MenuScreen(menus, 10, -1)
 void MenuScreen_Options::OnValueChanged(int id, float value)
 {
     if (id == OPTION_GAMMA) {
-        cvar_gamma = value;
-        geEngine_SetGamma(mainWindow->engine, cvar_gamma);
+        screenGamma = value;
+        geEngine_SetGamma(mainWindow->engine, screenGamma);
     } else if (id == OPTION_MOUSE) {
-        cvar_mouseSens = value;
+        mouseSpeed = value;
     } else if (id == OPTION_EFFECTS) {
-        session->SetSfxVolume(cvar_sfxVolume, value);
-        cvar_sfxVolume = value;
+        session->SetSfxVolume(sfxVolume, value);
+        sfxVolume = value;
     } else if (id == OPTION_MUSIC) {
-        session->SetMusicVolume(cvar_musicVolume, value);
-        cvar_musicVolume = value;
+        session->SetMusicVolume(musicVolume, value);
+        musicVolume = value;
     }
 }
 
 void MenuScreen_Options::OnConfirm(bool yes)
 {
     if (yes) {
-        cvar_video_DriverName = widgets[OPTION_DRIVER]->GetText();
-        cvar_video_ModeName = widgets[OPTION_MODE]->GetText();
+        videoDriver = widgets[OPTION_DRIVER]->GetText();
+        videoMode = widgets[OPTION_MODE]->GetText();
     }
 }
 
@@ -383,7 +384,7 @@ void MenuScreen_Options::ListDisplayModes()
         if (name.Find("window", 0, false) < 0)
             widgets[OPTION_DRIVER]->AddChoice(name);
     }
-    if (!widgets[OPTION_DRIVER]->SelectText(cvar_video_DriverName))
+    if (!widgets[OPTION_DRIVER]->SelectText(videoDriver))
         widgets[OPTION_DRIVER]->SelectIndex(0);
     DriverEntry* driver = (DriverEntry*)displayModes.FindDriverByName(widgets[OPTION_DRIVER]->GetText());
     if (!driver)
@@ -394,7 +395,7 @@ void MenuScreen_Options::ListDisplayModes()
             mode = ((ModeEntry*)(*driver)[i])->name;
             widgets[OPTION_MODE]->AddChoice(mode);
         }
-        if (!widgets[OPTION_MODE]->SelectText(cvar_video_ModeName))
+        if (!widgets[OPTION_MODE]->SelectText(videoMode))
             widgets[OPTION_MODE]->SelectIndex(0);
     }
 }
@@ -406,18 +407,18 @@ void MenuScreen_Options::OnActivate(bool active)
         SaveConfig();
         return;
     }
-    widgets[OPTION_GAMMA]->SetValue(cvar_gamma);
-    widgets[OPTION_MOUSE]->SetValue(cvar_mouseSens);
-    widgets[OPTION_EFFECTS]->SetValue(cvar_sfxVolume);
-    widgets[OPTION_MUSIC]->SetValue(cvar_musicVolume);
+    widgets[OPTION_GAMMA]->SetValue(screenGamma);
+    widgets[OPTION_MOUSE]->SetValue(mouseSpeed);
+    widgets[OPTION_EFFECTS]->SetValue(sfxVolume);
+    widgets[OPTION_MUSIC]->SetValue(musicVolume);
     ListDisplayModes();
 }
 
 void MenuScreen_Options::OnClick(int id)
 {
     if (id == OPTION_BACK) {
-        if (!(widgets[OPTION_DRIVER]->GetText() == cvar_video_DriverName)
-            || !(widgets[OPTION_MODE]->GetText() == cvar_video_ModeName))
+        if (!(widgets[OPTION_DRIVER]->GetText() == videoDriver)
+            || !(widgets[OPTION_MODE]->GetText() == videoMode))
             menus->Ask("You must restart the game for these changes to take effect.");
         else
             menus->GoBack();
@@ -427,7 +428,7 @@ void MenuScreen_Options::OnClick(int id)
         if (driver) {
             for (int i = 0; i < driver->Count(); i++)
                 widgets[OPTION_MODE]->AddChoice(((ModeEntry*)(*driver)[i])->name);
-            if (!widgets[OPTION_MODE]->SelectText(cvar_video_ModeName))
+            if (!widgets[OPTION_MODE]->SelectText(videoMode))
                 widgets[OPTION_MODE]->SelectIndex(0);
         }
     }

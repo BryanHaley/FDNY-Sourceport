@@ -2,6 +2,8 @@
 #include <windows.h>
 #include <mmsystem.h>
 
+GameClock gameClock;
+
 const double SHORTEST_FRAME = 1.0 / 60;
 const double LONGEST_FRAME = 0.1;
 

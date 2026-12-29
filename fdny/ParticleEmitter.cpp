@@ -57,11 +57,10 @@ void ParticleEmitter::SetColorOverride(const Vec3& color)
 // Moves by one frame. The damping slows each part of the speed until it is zero.
 void ParticleEmitter::IntegrateMotion()
 {
-    velocity += accel * frameDelta;
-    float time = frameDelta;
-    position += accel * time * time + velocity * time;
+    velocity += accel * gameClock.delta;
+    position += accel * gameClock.delta * gameClock.delta + velocity * gameClock.delta;
     for (int i = 0; i < 3; i++) {
-        float slowing = damping[i] * frameDelta;
+        float slowing = damping[i] * gameClock.delta;
         if (velocity[i] > 0.00001) {
             if (velocity[i] - slowing < 0.0f)
                 velocity[i] = 0.0f;
@@ -144,20 +143,20 @@ void ParticleEmitter::Render(ROCRender* render)
     gePoly_Type type;
     int count;
     if (shape == PARTICLE_POINT) {
+        type = GE_TEXTURED_POINT;
         LatchVelocity();
         count = 1;
-        type = GE_TEXTURED_POINT;
     } else if (shape == PARTICLE_FIXED_QUAD) {
+        type = GE_TEXTURED_POLY;
         ClearDirty();
         count = 4;
-        type = GE_TEXTURED_POLY;
     } else if (shape == PARTICLE_QUAD) {
         RebuildQuadVerts();
         count = 4;
         type = GE_TEXTURED_POLY;
     } else if (shape == PARTICLE_TRIANGLE) {
-        count = 3;
         type = GE_TEXTURED_POLY;
+        count = 3;
     } else if (shape == PARTICLE_FREE_QUAD) {
         count = 4;
         type = GE_TEXTURED_POLY;
@@ -191,7 +190,7 @@ void ParticleEmitter::Render(ROCRender* render)
     }
     geBitmap* bitmap = GetCurrentBitmap(render);
     geWorld_AddPolyOnce(render->GetResources()->world, vertices, count, bitmap, type, renderFlags, EvalScaleCur() * scale);
-    if (flags & ANIM_CROSSFADE && GetCurrentKey() != GetNextKey()) {
+    if (flags & ANIM_CROSSFADE && GetNextKey() != GetCurrentKey()) {
         Vec3 nextColor(EvalColorNext());
         if (hasColorOverride)
             nextColor = colorOverride;

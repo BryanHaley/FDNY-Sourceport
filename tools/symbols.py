@@ -1,4 +1,5 @@
-"""Which name belongs to which address: names.csv for the game, library.csv for the compiler's library.
+"""Which name belongs to which address: names.csv for the game, library.csv for the compiler's library,
+tests/genesis.csv and tests/d3ddrv.csv for the engine's DLLs.
 
 names.csv has one row for each function and variable of the game. "symbol" is the name the compiler gives it in an object
 file; a static function has its file's name and a colon in front. A function's "end" is where its code stops in the
@@ -39,3 +40,22 @@ class Symbols:
         """A game function's or variable's address, or None. The path is the object file that asks."""
         file = os.path.basename(path).split(".")[0]
         return self.address.get(f"{file}:{name}", self.address.get(name))
+
+
+class EngineSymbols:
+    """The same for one of the engine's DLLs. The rest of its names follow from what its functions refer to."""
+
+    def __init__(self, part):
+        self.address, self.library, self.functions, self.ends, self.files = {}, {}, {}, {}, {}
+        for row in csv.DictReader(open(os.path.join(HERE, "tests", part + ".csv"), encoding="utf-8")):
+            address = int(row["address"], 16)
+            self.files[row["file"].lower(), row["symbol"]] = address
+            self.functions[address] = row["symbol"]
+            self.ends[address] = address + int(row["size"])
+        names = [name for _, name in self.files]
+        self.address = {name: address for (_, name), address in self.files.items() if names.count(name) == 1}
+        self.starts = sorted(self.functions)
+
+    def find(self, name, path=""):
+        file = os.path.basename(path).split(".")[0].lower()
+        return self.files.get((file, name), self.address.get(name))

@@ -9,6 +9,9 @@
 #include <ddraw.h>
 #include <mmsystem.h>
 #include <time.h>
+#ifdef FDNY_MODERN
+#include "../modern/launcher.h"
+#endif
 
 #define SOURCE_FILE "main\\main.cpp"
 #define MUTEX_NAME "FDNYFirefighterAmericanHero"
@@ -44,14 +47,14 @@ static void CheckDirectX(HRESULT result, const char* what, const char* file, int
 void ShowGdiSurface(geEngine* engine)
 {
     geNativeCommand command = { 0 };
-    command.size = sizeof(command);
-    command.command = GE_NATIVE_GET_DDRAW;
+    command.Size = sizeof(command);
+    command.Command = GE_NATIVE_GET_FRONT_BUFFER;
     if (!geEngine_NativeCommand(engine, &command))
         (GenErr(SOURCE_FILE, 88) << "Error executing native command").Commit(LOG_FATAL);
-    if (command.ddraw && command.surface) {
+    if (command.Known && command.Surface) {
         ComPtr<IDirectDrawSurface7> surface;
         ComPtr<IUnknown> unknown;
-        unknown.item = command.surface;
+        unknown.item = (IUnknown*)command.Surface;
         ComPtr<IDirectDraw7> ddraw;
         CheckDirectX(unknown->QueryInterface(IID_IDirectDrawSurface7, (void**)&surface), NULL, SOURCE_FILE, 99);
         unknown.Release();
@@ -96,6 +99,10 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
         MessageBox(GetDesktopWindow(), "Invalid working directory", "Error", MB_ICONERROR);
         return 1;
     }
+#ifdef FDNY_MODERN
+    if (!RunLauncher(instance))
+        return 0;
+#endif
     SetRandomSeed(timeGetTime());
     time_t now;
     time(&now);
@@ -123,6 +130,10 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
             ShowGdiSurface(window->engine);
             PlayFullscreenMovie(foreground, GetFolder(currentFolder) + "Data\\Movies\\ActiValue.avi");
             PlayFullscreenMovie(foreground, GetFolder(currentFolder) + "Data\\Movies\\Mekada.avi");
+#ifdef FDNY_MODERN
+            if (!IsWindow(window->handle)) // closed during a movie
+                return 0;
+#endif
         }
         window->CreateGame();
         window->CreateSubsystems();

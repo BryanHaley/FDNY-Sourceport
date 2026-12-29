@@ -6,7 +6,7 @@
 
 float Damp(float from, float to, float halfLife)
 {
-    float left = (float)pow(0.5, frameDelta / halfLife);
+    float left = (float)pow(0.5, (double)gameClock.delta / halfLife);
     return from * left + to * (1.0f - left);
 }
 
@@ -22,19 +22,21 @@ float GetHalfLife(float fraction, float seconds)
 float MoveToward(float from, float to, float speed)
 {
     float way = to - from;
-    float step = speed * frameDelta;
-    if (step > 0 && abs((int)way) < step)
+    speed *= gameClock.delta;
+    if (speed > 0 && abs((int)way) < speed)
         return to;
     if (way > 0)
-        return from + step;
-    return from - step;
+        return from + speed;
+    return from - speed;
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 Vec3 Damp(const Vec3& from, const Vec3& to, float halfLife)
 {
-    float left = (float)pow(0.5, frameDelta / halfLife);
+    float left = (float)pow(0.5, (double)gameClock.delta / halfLife);
     return from * left + to * (1.0f - left);
 }
+#pragma float_control(pop)
 
 // One step of the fourth-order Runge-Kutta method
 static float DampStep(float from, float to, float halfLife, float previousTo, float seconds)
@@ -44,7 +46,7 @@ static float DampStep(float from, float to, float halfLife, float previousTo, fl
     if (halfLife >= 1e20)
         return from;
     if (AlmostEqual(to, previousTo, 2)) {
-        float left = (float)pow(0.5, frameDelta / halfLife);
+        float left = (float)pow(0.5, (double)gameClock.delta / halfLife);
         return from * left + to * (1.0f - left);
     }
     double speed = LOG_OF_HALF / halfLife * seconds;
@@ -57,14 +59,19 @@ static float DampStep(float from, float to, float halfLife, float previousTo, fl
     return (float)((k4 + k1) * (1.0 / 6) + (k3 + k2) * (1.0 / 3) + from);
 }
 
+static inline bool IsMore(float a, float b)
+{
+    return !AlmostEqual(a, b, 2) && a > b;
+}
+
 float Damp(float from, float to, float halfLife, float previousTo)
 {
-    float left = frameDelta;
-    while (!AlmostEqual(left, 0.01f, 2) && left > 0.01f) {
+    float left = gameClock.delta;
+    while (IsMore(left, 0.01f)) {
         float part = 0.01f / left;
         float now = to * part + previousTo * (1.0f - part);
-        from = DampStep(from, now, halfLife, previousTo, 0.01f);
         left -= 0.01f;
+        from = DampStep(from, now, halfLife, previousTo, 0.01f);
         previousTo = now;
     }
     return DampStep(from, to, halfLife, previousTo, left);
@@ -79,7 +86,7 @@ Vec3 Damp(const Vec3& from, const Vec3& to, float halfLife, const Vec3& previous
 Vec3 MoveToward(const Vec3& from, const Vec3& to, float speed)
 {
     Vec3 way = to - from;
-    float step = speed * frameDelta;
+    float step = speed * gameClock.delta;
     if (step > 0 && step * step > way.LengthSquared())
         return to;
     return from + step * way.Normalized();

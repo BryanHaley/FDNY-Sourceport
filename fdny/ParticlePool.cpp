@@ -46,7 +46,7 @@ ParticleEmitter* ParticlePool::AllocParticle(const Vec3& position)
 // Lets go of a burst of particles if it is time to, or if it must
 void ParticleSystem::Emit(Xform& from, bool now)
 {
-    if (render && curve && (now || gameTimeMs >= nextTime)) {
+    if (render && curve && (now || gameClock.time >= nextTime)) {
         Vec3 velocity;
         int count = RandomInRange(minCount, maxCount);
         for (int i = 0; i < count; i++) {
@@ -64,7 +64,7 @@ void ParticleSystem::Emit(Xform& from, bool now)
             particle->slowness = RandomInRange(minSlowness, maxSlowness);
             particle->renderFlags = renderFlags;
         }
-        unsigned int now = gameTimeMs;
+        unsigned int now = gameClock.time;
         nextTime = now + RandomInRange(minWait, maxWait) * 1000.0f;
     }
 }

@@ -68,7 +68,7 @@ int TReader_Stream::GetSize()
     return frames[level].header.size;
 }
 
-int TReader_Stream::GetPosition()
+unsigned int TReader_Stream::GetPosition()
 {
     return frames[level].position;
 }
@@ -202,7 +202,7 @@ bool TReader_Stream::Next()
     frames.Edit(level).header.type = type & 0x3f;
     if (!IsKnownFieldType(type)) {
         (GenErr(SOURCE_FILE, 107) << "TReader_Stream::iterateNode() : " << stream->GetName().EnclosedCopy('"', '"', true)
-            << " Invalid header at position " << (unsigned long)GetPosition() << ". Type information is incorrect."
+            << " Invalid header at position " << GetPosition() << ". Type information is incorrect."
             << " (" << richBinaryPlace.ToString() << ")").Commit(LOG_ERROR);
     }
     if (type & 0x80) {
@@ -238,7 +238,7 @@ bool TReader_Stream::Next()
     }
     if (size >= stream->GetSize() || level >= 1 && size >= (unsigned int)frames.Edit(level - 1).header.size) {
         (GenErr(SOURCE_FILE, 147) << "TReader_Stream::iterateNode() : " << stream->GetName().EnclosedCopy('"', '"', true)
-            << " Invalid header at position " << (unsigned long)GetPosition()
+            << " Invalid header at position " << GetPosition()
             << ". Size information is incorrect for node of type " << FieldTypeName(GetType()).EnclosedCopy('"', '"', true) << "."
             << " (" << richBinaryPlace.ToString() << ")").Commit(LOG_ERROR);
     }

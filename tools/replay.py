@@ -1,28 +1,34 @@
 """replay.py <original game folder> <run folder> <exe> [dll...]: plays the recorded game on our build and compares every
-frame's state with the original's.
+frame's state with the original's, and the pictures of some.
 
 The recording and the original's state log are in the original folder's tas\\ (recording.fdnytas, recording.record.log).
 The game is played by fdny_tas (dinput8.dll). It hooks functions by address, so each of our files comes with a .places
 file that says where they are now. Only world_hash is left out of the comparison, because the original itself doesn't
 repeat it.
 
-  --drawn      draw every frame at normal speed's quality, instead of skipping them (much slower)
+The pictures to compare with come from playing the original once, in replay-original beside the run folder. A few pixels differ from run to
+run, in smoke and water, so a picture may differ a little.
+
+  --drawn      show every frame, at normal speed, in a window that can be seen (about 3 minutes)
   --visible    show the window; otherwise the game runs on a desktop of its own
   --hook FILE  another dinput8.dll than the original folder's
-  --keep       leave the run folder's pictures and logs of earlier runs"""
+  --apart N    how much of a picture may differ, in percent (0.1)"""
 import argparse
 import ctypes
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
 from ctypes import wintypes
 
 GAME = "FDNYFirefighter.exe"
+LINKED = 0x3C88E972                                             # when the original was
 PLACE = {"FDNYFirefighter.exe": "", "Genesis.dll": "", "D3DDrv.dll": "Drivers"}
 IGNORED = {"world_hash"}
+SHOTS = [5, 60, 150, 300, *range(600, 9690, 350)]                # the frames whose pictures are compared
 SHARED = ("Data",)                                              # big and only read: linked, not copied
 kernel, user = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("user32", use_last_error=True)
 
@@ -40,7 +46,16 @@ def prepare(original, run, files, hook):
         else:
             shutil.copy(there, here)
     for file in files:
-        shutil.copy(file, os.path.join(run, PLACE[os.path.basename(file)], os.path.basename(file)))
+        copy = os.path.join(run, PLACE[os.path.basename(file)], os.path.basename(file))
+        shutil.copy(file, copy)
+        with open(copy, "r+b") as exe:
+            exe.seek(60)
+            header, = struct.unpack("<I", exe.read(4))
+            if os.path.basename(file) == GAME:                  # fdny_tas knows the game by the time it was linked
+                exe.seek(header + 8)
+                exe.write(struct.pack("<I", LINKED))
+            exe.seek(header + 94)                               # nothing goes to a random address
+            exe.write(b"\0")
     if hook:
         shutil.copy(hook, os.path.join(run, "dinput8.dll"))
 
@@ -53,6 +68,9 @@ def address_map(files):
             lines.append(f"[{os.path.basename(file)}]")
         rows = {}
         for line in open(file + ".places"):
+            if line.strip() == "replaced":                      # nothing of the original is left
+                lines.append("replaced")
+                continue
             old, new, *kind = line.split()
             rows[int(old, 16)] = (int(new, 16), "" if kind == ["same"] else " c")
         lines += [f"{old:x} {new:x}{kind}" for old, (new, kind) in sorted(rows.items())]
@@ -148,6 +166,56 @@ def explain(crashes, files):
         print("  " + re.sub(r"FDNYFirefighter\.exe\+([0-9A-Fa-f]+)", name, line.strip())[:1500])
 
 
+def pictures(run, original, apart):
+    """The first of the pictures that differs by more than that percentage, and how much they differ at most."""
+    most = 0
+    for frame in SHOTS:
+        ours, wanted = (os.path.join(folder, "tas", f"shot_{frame:05}.bmp") for folder in (run, original))
+        if not os.path.exists(ours):
+            return f"there is no picture of frame {frame}", 0
+        ours, wanted = open(ours, "rb").read(), open(wanted, "rb").read()
+        if len(ours) != len(wanted):
+            return f"the picture of frame {frame} has another size", 0
+        both = (int.from_bytes(ours, "little") ^ int.from_bytes(wanted, "little")).to_bytes(len(ours), "little")
+        percent = 100 * (len(both) - both.count(0)) / len(both)
+        if percent > apart:
+            return f"{percent:.2f}% of the picture of frame {frame} differs", percent
+        most = max(most, percent)
+    return None, most
+
+
+def play(a, run, files):
+    """Plays the recording. What went wrong, and how long it took."""
+    prepare(a.original, run, files, a.hook)
+    tas, name = os.path.join(run, "tas"), "replay"
+    log, crashes = os.path.join(tas, name + ".log"), os.path.join(run, "fdnytas.log")
+    for old in (log, crashes, *(os.path.join(tas, f"shot_{frame:05}.bmp") for frame in SHOTS)):
+        if os.path.exists(old):
+            os.remove(old)
+    script = open(os.path.join(tas, "recording.fdnytas"), encoding="utf-8").read()
+    script, changed = re.subn(r"(?m)^demo .*$", "demo " + name, script)
+    if not changed:
+        script = re.sub(r"(?m)^(version .*)$", r"\1\ndemo " + name, script, count=1)
+    open(os.path.join(tas, name + ".fdnytas"), "w", encoding="utf-8").write(script)
+    open(os.path.join(tas, name + ".map"), "w").write(address_map(files))
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("FDNYTAS_")}
+    environment.update(FDNYTAS_MODE="play", FDNYTAS_FILE=f"tas\\{name}.fdnytas", FDNYTAS_EXIT="1", FDNYTAS_FASTFORWARD="max",
+                       FDNYTAS_MAP=f"tas\\{name}.map")
+    environment["FDNYTAS_SHOTS"] = ",".join(map(str, SHOTS))
+    if a.drawn:
+        del environment["FDNYTAS_FASTFORWARD"]
+    else:
+        environment["FDNYTAS_NOPRESENT"] = "1"
+    process = start(os.path.join(run, GAME), run, environment, not (a.visible or a.drawn))
+    why, code, seconds = wait(process, log, crashes, a.limit or (1800 if a.drawn else 300))
+    if os.path.exists(crashes) and "crashed" in (why or ""):
+        explain(crashes, files)
+    if not os.path.exists(log):
+        return f"no frames were played; the game ended with code {code:#x}. See {crashes}", seconds
+    wrong = compare(log, os.path.join(a.original, "tas", "recording.record.log"))
+    return "; ".join(x for x in (why, wrong) if x), seconds
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("original")
@@ -156,39 +224,26 @@ def main():
     parser.add_argument("--hook")
     parser.add_argument("--drawn", action="store_true")
     parser.add_argument("--visible", action="store_true")
+    parser.add_argument("--apart", type=float, default=0.1)
     parser.add_argument("--limit", type=int)
     a = parser.parse_args()
     a.original, run = os.path.abspath(a.original), os.path.abspath(a.run)
-    prepare(a.original, run, a.files, a.hook)
-    tas, name = os.path.join(run, "tas"), "replay"
-    log, crashes = os.path.join(tas, name + ".log"), os.path.join(run, "fdnytas.log")
-    for old in (log, crashes):
-        if os.path.exists(old):
-            os.remove(old)
-    script = open(os.path.join(tas, "recording.fdnytas"), encoding="utf-8").read()
-    script, changed = re.subn(r"(?m)^demo .*$", "demo " + name, script)
-    if not changed:
-        script = re.sub(r"(?m)^(version .*)$", r"\1\ndemo " + name, script, count=1)
-    open(os.path.join(tas, name + ".fdnytas"), "w", encoding="utf-8").write(script)
-    open(os.path.join(tas, name + ".map"), "w").write(address_map(a.files))
-    environment = {k: v for k, v in os.environ.items() if not k.startswith("FDNYTAS_")}
-    environment.update(FDNYTAS_MODE="play", FDNYTAS_FILE=f"tas\\{name}.fdnytas", FDNYTAS_EXIT="1", FDNYTAS_FASTFORWARD="max",
-                       FDNYTAS_MAP=f"tas\\{name}.map")
-    if not a.drawn:
-        environment["FDNYTAS_NOPRESENT"] = "1"
-    process = start(os.path.join(run, GAME), run, environment, not a.visible)
-    why, code, seconds = wait(process, log, crashes, a.limit or (1800 if a.drawn else 300))
-    if os.path.exists(crashes) and "crashed" in (why or ""):
-        explain(crashes, a.files)
-    if not os.path.exists(log):
-        print(f"FAIL: no frames were played; the game ended after {seconds:.0f} seconds with code {code:#x}. See {crashes}")
+    original = os.path.join(os.path.dirname(run), "replay-original")
+    if not os.path.exists(os.path.join(original, "tas", f"shot_{SHOTS[-1]:05}.bmp")):
+        print("Playing the original once, for its pictures", flush=True)
+        if wrong := play(a, original, [])[0]:
+            print("FAIL: the original itself: " + wrong)
+            return 1
+    wrong, seconds = play(a, run, a.files)
+    if wrong:
+        print("FAIL: " + wrong)
         return 1
-    wrong = compare(log, os.path.join(a.original, "tas", "recording.record.log"))
-    if why or wrong:
-        print("FAIL: " + "; ".join(x for x in (why, wrong) if x))
+    wrong, most = pictures(run, original, a.apart)
+    if wrong:
+        print("FAIL: all frames are as in the original, but " + wrong)
         return 1
-    count = len(frames(log)[1])
-    print(f"PASS: all {count} frames are as in the original ({seconds:.0f} seconds{', drawn' if a.drawn else ''}).")
+    print(f"PASS: all {len(frames(os.path.join(run, 'tas', 'replay.log'))[1])} frames are as in the original, and {len(SHOTS)} "
+          f"pictures to within {most:.2f}% ({seconds:.0f} seconds{', drawn' if a.drawn else ''}).")
     return 0
 
 

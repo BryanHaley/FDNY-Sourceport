@@ -7,11 +7,10 @@
 #include "RescueBot.h"
 #include "RescueHud.h"
 #include "Session.h"
+#include "Tools.h"
 #include "ViewRhythm.h"
 #include "WalkerEnt.h"
 
-class Tool;
-class Tool_Hose;
 class VictimRescueEnt;
 
 enum { TOOL_NONE, TOOL_AXE, TOOL_EXTINGUISHER, TOOL_GOGGLES, TOOL_HOSE, TOOLS };
@@ -27,8 +26,6 @@ enum PlayerState {
 
 enum RescueResult { RESCUE_RUNNING, RESCUE_WON, RESCUE_LOST };
 
-#define STANDING_HEIGHT 85.0f
-#define CROUCHING_HEIGHT 25.0f
 
 // One of three values for the difficulty of the current player
 template <class T>
@@ -41,12 +38,22 @@ const T& ByDifficulty(const T& easy, const T& medium, const T& hard)
 // Why the player passes out
 enum { PASS_OUT_OXYGEN, PASS_OUT_FIRE, PASS_OUT_COMMAND };
 
+// The victims of the level
+struct VictimCount {
+    VictimCount() : total(-1), rescued(0), rescuedByBot(0) {}
+    int GetLeft();
+
+    int total; // -1 until they are counted
+    int rescued;
+    int rescuedByBot;
+};
+
 // The player in the rescue levels
 class PlayerRescueEnt : public WalkerEnt, public ScriptActor {
 public:
     // What the level editor knows about it. It has to keep its layout.
     struct Data {
-        int unknown;
+        int spawnMessage;
         float rotation; // hours of a clock
         char* command1;
         char* command2;
@@ -111,7 +118,29 @@ public:
     int GetBonusPoints();
 
     static int ToolNameToIndex(const String& name);
-    bool SetActiveTool(int tool, bool force);
+    // False if the player does not have it, or if the one in the hands is busy
+    bool SetActiveTool(int tool, bool force) { return SwitchTool(tool, force); }
+    __forceinline bool SwitchTool(int tool, bool force)
+    {
+        if (tool < TOOLS && tools[tool]) {
+            if (tool == activeTool)
+                return true;
+            if (activeTool == TOOL_NONE) {
+                activeTool = tool;
+                tools[activeTool]->SetActive(true);
+                hud.OnEvent(5, 0);
+                return true;
+            }
+            if (force || tools[activeTool]->IsIdle()) {
+                tools[activeTool]->SetActive(false);
+                activeTool = tool;
+                tools[activeTool]->SetActive(true);
+                hud.OnEvent(5, 0);
+                return true;
+            }
+        }
+        return false;
+    }
     void SelectFirstTool();
     bool CanUseTool(int tool);
     int GetHoseLength();
@@ -125,12 +154,6 @@ public:
     void Lift(BModelEnt* object, int action);
 
     void CountVictims();
-    int GetVictimsLeft()
-    {
-        if (victims == -1)
-            game->player->CountVictims();
-        return victims - victimsRescuedByBot - victimsRescued;
-    }
     void BeginCarrySurvivor(VictimRescueEnt* victim);
     void DeliverCarriedSurvivor();
     void BroadcastCarryState(bool carrying);
@@ -146,7 +169,7 @@ public:
     Data* data;
     ViewRhythm rhythm;
     HeartBeatSound heartBeat;
-    bool steadyView; // for developers: flies through walls with a steady view, and nothing hurts
+    bool flying; // for developers: flies through walls with a steady view, and nothing hurts
     unsigned int lastFootstep;
     unsigned int lastJump;
     unsigned int lastLanding;
@@ -191,12 +214,10 @@ public:
     float oxygen; // 0 to 1
     unsigned int nextBreath;
     unsigned int oxygenEnd; // when the oxygen starts to run out
-    bool flying;            // while true the keys do not move the player
+    bool rooted;            // while true the keys do not move the player
     Xform view;
     XFormAnimMover mover; // moves the camera
-    int victims; // -1 until they are counted
-    int victimsRescued;
-    int victimsRescuedByBot;
+    VictimCount victims;
     VictimRescueEnt* carried;
     float burn; // 0 to 1
     bool burnFront;
@@ -207,6 +228,13 @@ public:
     PtrArray<Tool> tools;
     int activeTool;
 };
+
+inline int VictimCount::GetLeft()
+{
+    if (total == -1)
+        game->GetPlayer()->CountVictims();
+    return total - rescuedByBot - rescued;
+}
 
 class PlayerRescueEnt_Class : public EntClassRegistrar {
 public:

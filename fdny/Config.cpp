@@ -27,16 +27,16 @@ struct NamedValue {
     int unused;
 };
 
-String cvar_video_DriverName;
-String cvar_video_ModeName;
-float cvar_gamma = 1.0f;
-float cvar_sfxVolume = 1.0f;
-float cvar_musicVolume = 1.0f;
-float cvar_mouseSens = 0.1f;
-bool cvar_mouseExc = true;
+String videoDriver;
+String videoMode;
+float screenGamma = 1.0f;
+float sfxVolume = 1.0f;
+float musicVolume = 1.0f;
+float mouseSpeed = 0.1f;
+bool exclusiveMouse = true;
 bool developerMode;
 char logErrorsToFile;
-char cfg_skipMenus;
+char skipMenus;
 
 static Section sections[] = {
     { "VIDEO", SECTION_VIDEO },
@@ -47,15 +47,15 @@ static Section sections[] = {
 };
 
 static Setting settings[] = {
-    { SECTION_VIDEO, "Driver", &cvar_video_DriverName, SETTING_TEXT },
-    { SECTION_VIDEO, "Mode", &cvar_video_ModeName, SETTING_TEXT },
-    { SECTION_VIDEO, "Gamma", &cvar_gamma, SETTING_FLOAT },
-    { SECTION_SOUND, "SfxVolume", &cvar_sfxVolume, SETTING_FLOAT },
-    { SECTION_SOUND, "MusicVolume", &cvar_musicVolume, SETTING_FLOAT },
-    { SECTION_INPUT, "MouseSens", &cvar_mouseSens, SETTING_FLOAT },
-    { SECTION_DEBUG, "MouseExc", &cvar_mouseExc, SETTING_BOOL },
+    { SECTION_VIDEO, "Driver", &videoDriver, SETTING_TEXT },
+    { SECTION_VIDEO, "Mode", &videoMode, SETTING_TEXT },
+    { SECTION_VIDEO, "Gamma", &screenGamma, SETTING_FLOAT },
+    { SECTION_SOUND, "SfxVolume", &sfxVolume, SETTING_FLOAT },
+    { SECTION_SOUND, "MusicVolume", &musicVolume, SETTING_FLOAT },
+    { SECTION_INPUT, "MouseSens", &mouseSpeed, SETTING_FLOAT },
+    { SECTION_DEBUG, "MouseExc", &exclusiveMouse, SETTING_BOOL },
     { SECTION_DEBUG, "ImADeveloper", &developerMode, SETTING_BOOL },
-    { SECTION_DEBUG, "SkipMenus", &cfg_skipMenus, SETTING_BOOL },
+    { SECTION_DEBUG, "SkipMenus", &skipMenus, SETTING_BOOL },
     { SECTION_DEBUG, "EnableDebugLogging", &logErrorsToFile, SETTING_BOOL },
     { 0, NULL, NULL, 0 },
 };

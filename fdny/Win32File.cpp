@@ -54,9 +54,9 @@ int Win32File::Read(void* data, int size)
             ReportError("I/O error reading file", SOURCE_FILE, 103);
         if (read == 0)
             break;
-        size -= read;
         total += read;
         data = (char*)data + read;
+        size -= read;
     }
     position += total;
     return total;
@@ -112,14 +112,10 @@ void Win32File::Open(const String& name, int mode)
     }
     file = CreateFile(this->name.Text(), access, share, 0, how, FILE_FLAG_SEQUENTIAL_SCAN, 0);
     if (file == INVALID_HANDLE_VALUE) {
-        GenErr err(SOURCE_FILE, 77);
-        err << "Unable to open file \"" << this->name << "\"";
-        err.Commit(LOG_ERROR);
+        (GenErr(SOURCE_FILE, 77) << "Unable to open file \"" << this->name << "\"").Commit(LOG_ERROR);
     }
     if (!GetFileInformationByHandle(file, &info)) {
-        GenErr err(SOURCE_FILE, 82);
-        err << "Unable to determine size of file \"" << this->name << "\"";
-        err.Commit(LOG_ERROR);
+        (GenErr(SOURCE_FILE, 82) << "Unable to determine size of file \"" << this->name << "\"").Commit(LOG_ERROR);
     }
     size = info.nFileSizeLow;
 }

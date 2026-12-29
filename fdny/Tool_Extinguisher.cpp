@@ -4,6 +4,9 @@
 #include "Window.h"
 #include <math.h>
 
+// How deep calls are written in place, as in the original
+#pragma inline_depth(1)
+
 bool Tool_Extinguisher::IsIdle()
 {
     return !spraying;
@@ -99,8 +102,8 @@ void Tool_Extinguisher::Init(PlayerRescueEnt* player)
     mistCurve.AddKey(2, 0.85f, 1.0f, 0.1f, Vec3(0.75f, 0.75f, 1.0f));
     mistCurve.AddKey(2, 0.0f, 0.0f, 0.25f, Vec3(1.0f, 1.0f, 1.0f));
     mistCurve.flags |= ANIM_STOP_AT_END;
-    spray.SetRenderManager(game->render, &sprayCurve, true);
-    mist.SetRenderManager(game->render, &mistCurve, true);
+    spray.SetRenderManager(game->GetRender(), &sprayCurve, true);
+    mist.SetRenderManager(game->GetRender(), &mistCurve, true);
     spray.limit = 20;
     mist.limit = 20;
     spray.minCount = 1;
@@ -114,7 +117,7 @@ void Tool_Extinguisher::Init(PlayerRescueEnt* player)
     spray.minScale = 0.8f;
     spray.maxScale = 1.2f;
     spray.scale = 1.0f;
-    spray.renderFlags = GE_RENDER_NO_FOG;
+    spray.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
     spray.accel.Set(0.0f, 20.0f, 0.0f);
     mist.minCount = 1;
     mist.maxCount = 4;
@@ -127,17 +130,17 @@ void Tool_Extinguisher::Init(PlayerRescueEnt* player)
     mist.minScale = 0.8f;
     mist.maxScale = 1.2f;
     mist.scale = 0.5f;
-    mist.renderFlags = GE_RENDER_NO_FOG;
+    mist.renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
     mist.accel.Set(0.0f, 75.0f, 0.0f);
 
     steamCurve.AddKey(14, 2.0f, 0.75f, 3.0f, Vec3(1.0f, 1.0f, 1.0f));
     steamCurve.AddKey(14, 0.0f, 0.0f, 5.0f, Vec3(1.0f, 1.0f, 1.0f));
     steamCurve.flags |= ANIM_STOP_AT_END;
-    steam.SetRenderManager(game->render, &steamCurve, true);
+    steam.SetRenderManager(game->GetRender(), &steamCurve, true);
     steam.limit = 10;
     nextSteam = 0;
 
-    gauge.SetBitmaps(game->render, 600, 601);
+    gauge.SetBitmaps(game->GetRender(), 600, 601);
     Rect place;
     place.Right = 630;
     place.Left = 566;
@@ -203,7 +206,7 @@ void Tool_Extinguisher::PostTick()
                         cloud->GetAccelRef().Set(0.0f, 0.0f, 0.0f);
                         cloud->GetVelocityRef().Set(
                             RandomInRange(-50.0f, 50.0f), RandomInRange(100.0f, 400.0f), RandomInRange(-50.0f, 50.0f));
-                        cloud->renderFlags = GE_RENDER_NO_FOG;
+                        cloud->renderFlags = GE_RENDER_DO_NOT_OCCLUDE_OTHERS;
                     }
                 }
             }

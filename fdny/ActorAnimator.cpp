@@ -3,11 +3,6 @@
 
 #define SOURCE_FILE "basic\\ActorAnimator.cpp"
 
-// Not in the header that came with the engine
-extern "C" GENESISAPI geBoolean geWorld_GetActorFlags(geWorld* world, geActor* actor, uint32* flags);
-
-enum { ACTOR_ENABLED = 1024 };
-
 float& MotionPlay::GetSpeed()
 {
     return speed;
@@ -56,7 +51,7 @@ void AnimSeqPlayer::ApplyPose()
         geActor_ClearPose(body, at);
         return;
     }
-    int time = (gameTimeMs - current.startTime) % current.duration;
+    int time = (gameClock.time - current.startTime) % current.duration;
     geActor_SetPose(body, motion, time * current.speed * 0.001 + current.start, at);
 }
 
@@ -77,7 +72,7 @@ AnimSeqPlayer::AnimSeqPlayer(ActorInstance* actor)
     playing = false;
     if (actor)
         Bind(actor);
-    current.startTime = gameTimeMs;
+    current.startTime = gameClock.time;
 }
 
 void AnimSeqPlayer::PlayMotionByIndex(int number, float speed, bool unused)
@@ -96,13 +91,13 @@ void AnimSeqPlayer::PlayMotionByIndex(int number, float speed, bool unused)
         (GenErr(SOURCE_FILE, 53) << "Error retrieving time extents for motion").Commit(LOG_MESSAGE);
         return;
     }
+    current.speed = speed;
     float length = end - start;
     current.motion = motion;
     current.number = number;
     current.start = start;
     current.length = length;
-    current.speed = speed;
-    current.startTime = gameTimeMs;
+    current.startTime = gameClock.time;
     current.duration = length / speed * 1000.0;
     playing = true;
 }
@@ -112,29 +107,30 @@ void AnimSeqPlayer::GetScaledBoundingBox(Vec3& min, Vec3& max)
     geVec3d low, high;
     if (!geBody_GetBoundingBox(geActor_GetBody(def), -1, &low, &high))
         (GenErr(SOURCE_FILE, 104) << "Error getting bounding box for actor").Commit(LOG_FATAL);
-    float x, y, z;
-    actor->GetScale(&x, &y, &z);
+    geVec3d scale;
+    actor->GetScale(&scale.X, &scale.Y, &scale.Z);
     max = *(Vec3*)&high;
-    max.X *= x;
-    max.Y *= y;
-    max.Z *= z;
+    max.X *= scale.X;
+    max.Y *= scale.Y;
+    max.Z *= scale.Z;
     min = *(Vec3*)&low;
-    min.X *= x;
-    min.Y *= y;
-    min.Z *= z;
+    min.X *= scale.X;
+    min.Y *= scale.Y;
+    min.Z *= scale.Z;
 }
 
 void AnimSeqPlayer::SetEnabled(bool enabled)
 {
-    geWorld_SetActorFlags(game->render->GetResources()->world, body, enabled ? ACTOR_ENABLED : 0);
+    geWorld_SetActorFlags(game->GetRender()->GetResources()->world, body, enabled ? GE_ACTOR_RENDER_NORMAL : 0);
 }
 
 bool AnimSeqPlayer::IsEnabled()
 {
     uint32 flags = 0;
-    if (!geWorld_GetActorFlags(game->render->GetResources()->world, body, &flags))
+    geWorld* world = game->GetRender()->GetResources()->world;
+    if (!geWorld_GetActorFlags(world, body, &flags))
         return false;
-    return flags & ACTOR_ENABLED ? true : false;
+    return flags & GE_ACTOR_RENDER_NORMAL ? true : false;
 }
 
 void AnimSeqPlayer::Unbind()

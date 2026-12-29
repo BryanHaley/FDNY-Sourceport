@@ -2,6 +2,8 @@
 #include "DisplayModes.h"
 #include "Window.h"
 
+ScreenMetrics screenViewport;
+
 ScreenMetrics::ScreenMetrics()
 {
     width = 640;

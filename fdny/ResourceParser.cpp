@@ -13,11 +13,15 @@ ROCResourceParser::ROCResourceParser()
     unused = 0;
 }
 
+#ifdef FDNY_MODERN
+#define StepBack(file) (feof(file) ? 0 : ungetc(c, file))
+#else
 void StepBack(FILE* file)
 {
     file->_ptr--;
     file->_cnt++;
 }
+#endif
 
 void ROCResourceParser::Error(int line, char* text)
 {
@@ -239,7 +243,7 @@ int ROCResourceParser::ParseModel()
         if (Next() == TOKEN_QUOTE) {
             ReadText();
             strcpy(name, text);
-            game->render->AddActor(id, name);
+            game->GetRender()->AddActor(id, name);
             return Next() == TOKEN_SEMICOLON ? 0 : -1;
         }
     }
@@ -254,7 +258,7 @@ int ROCResourceParser::ParseBitmap()
         if (Next() == TOKEN_QUOTE) {
             ReadText();
             strcpy(name, text);
-            game->render->AddBitmap(id, name);
+            game->GetRender()->AddBitmap(id, name);
             return Next() == TOKEN_SEMICOLON ? 0 : -1;
         }
     }
@@ -273,10 +277,10 @@ int ROCResourceParser::ParseAlphaTexture()
             if (Next() == TOKEN_QUOTE) {
                 ReadText();
                 strcpy(alphaName, text);
-                game->render->AddTexture(id, name, alphaName);
+                game->GetRender()->AddTexture(id, name, alphaName);
                 return Next() == TOKEN_SEMICOLON ? 0 : -1;
             } else {
-                game->render->AddTexture(id, name, NULL);
+                game->GetRender()->AddTexture(id, name, NULL);
                 return 0;
             }
         }
