@@ -1,6 +1,0 @@
-extern "C" __declspec(dllimport) int __stdcall mixerOpen(int, int, int, int, int);
-
-int __stdcall sub_004a1448(int a1, int a2, int a3, int a4, int a5)
-{
-    return mixerOpen(a1, a2, a3, a4, a5);
-}

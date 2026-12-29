@@ -84,3 +84,5 @@ compile_commands.json
 Thumbs.db
 desktop.ini
 .DS_Store
+__pycache__/
+CMakeUserPresets.json
