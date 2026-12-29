@@ -190,6 +190,10 @@ void Launcher::DrawOptions()
         ImGui::TextWrapped("%d files aren't the same as on the original disc. The game should still work.", different);
         ImGui::Dummy(ImVec2(0, 6 * scale));
     }
+    if (int count = job.Result().noMovies) {
+        ImGui::TextWrapped("%d of the 3 movies couldn't be made from this copy. The game leaves them out.", count);
+        ImGui::Dummy(ImVec2(0, 6 * scale));
+    }
     DrawDisplaySettings(*panel);
     ImGui::Dummy(ImVec2(0, 6 * scale));
     if (ImGui::Button("Play", ImVec2(ImGui::GetContentRegionAvail().x, 44 * scale)) || !ImGui::GetIO().NavVisible && ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
@@ -268,7 +272,7 @@ bool Launcher::Run(const std::string& file)
     FindDiscs();
 
     SDL_Window* window = GetGameWindow();
-    panel = std::make_unique<Panel>(560.0f, 420.0f);
+    panel = std::make_unique<Panel>(560.0f, 480.0f);
     if (!complete && !file.empty()) // an image or folder that was dropped on the program
         Copy(file);
 

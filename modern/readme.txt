@@ -2,7 +2,7 @@ FDNY Firefighter: American Hero, for Windows 10 and later
 
 Start FDNYFirefighter.exe. The first time, it asks for your copy of the game: the CD, a disc image (ISO, or BIN with its
 CUE), or a folder with the disc or the installed game in it. You can also drop an image on FDNYFirefighter.exe. The game
-itself isn't included.
+itself isn't included. The patches in Movies turn the disc's movies into ones that this version can play.
 
 Alt+Enter      switch between a window and the whole screen
 F10            change the resolution, field of view, HUD size and more while you play

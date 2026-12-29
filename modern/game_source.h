@@ -27,7 +27,7 @@ public:
 class GameSource {
 public:
     virtual ~GameSource() {}
-    // The whole file, or false. The path is one of gameFiles.
+    // The whole file, or false
     virtual bool Read(const GameFile& file, std::vector<unsigned char>& data) = 0;
 };
 
@@ -40,6 +40,7 @@ const GameFile* FindMissingFile(const std::filesystem::path& folder);
 struct CopyResult {
     std::string problem; // empty when all files are there
     int different = 0;   // files that aren't as on the disc
+    int noMovies = 0;    // movies that couldn't be made
 };
 
 // Puts all files that are missing into a folder. Progress gets the part done, and stops the work by returning false.

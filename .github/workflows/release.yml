@@ -1,0 +1,73 @@
+name: Release
+
+# Pushing a version tag (v1.2.3, v1.2.3-beta, ...) builds the modern version and publishes it as a GitHub release.
+# The zip has none of the game's files: the launcher asks for them. Started by hand, this only builds the zip.
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish ${{ github.ref_name }}
+    runs-on: windows-2025 # has Visual Studio 2026
+    timeout-minutes: 60
+    env:
+      ZIP: fdny-firefighter-${{ github.ref_type == 'tag' && github.ref_name || 'test' }}.zip
+    steps:
+      - name: Keep line ends as they are
+        run: git config --global core.autocrlf false
+
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Get Rust's 32-bit library
+        run: rustup target add i686-pc-windows-msvc
+
+      - name: Configure
+        run: cmake --preset modern
+
+      - name: Build and pack
+        run: cmake --build --preset package
+
+      - name: Check the zip
+        shell: pwsh
+        run: |
+          Move-Item "build/modern/FDNY Firefighter.zip" $env:ZIP
+
+          # Make sure no game files slipped in
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $env:ZIP))
+          $entries = $archive.Entries | ForEach-Object FullName
+          $archive.Dispose()
+          $entries
+          if ($entries -match '/(Data|Drivers)/|\.(avi|ogv|cfg|dat)$|fmod\.dll$') { throw "The zip has game files" }
+
+      - name: Keep the zip of a run started by hand
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.ZIP }}
+          archive: false
+          if-no-files-found: error
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $arguments = @($env:TAG, $env:ZIP, "--title", $env:TAG, "--verify-tag", "--generate-notes",
+            "--notes", "Needs your own copy of FDNY Firefighter: American Hero.")
+
+          # v1.2.3-beta and the like are marked as pre-releases
+          if ($env:TAG -match '-') { $arguments += "--prerelease" }
+
+          gh release create @arguments

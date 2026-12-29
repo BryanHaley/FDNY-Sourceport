@@ -25,3 +25,6 @@
 [submodule "external/libtheora"]
 	path = external/libtheora
 	url = https://github.com/xiph/theora.git
+[submodule "external/fdny_tas"]
+	path = external/fdny_tas
+	url = https://github.com/BryanHaley/fdny-tas-poc.git

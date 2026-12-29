@@ -42,3 +42,8 @@ add_custom_target(replay-plain
     COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/tools/replay.py" "${FDNY_ORIGINAL}" "${CMAKE_BINARY_DIR}/replay-plain"
         "${plain_exe}" "${plain}/Genesis.dll" "${plain}/D3DDrv.dll" --hook "${FDNY_TAS_HOOK}"
     DEPENDS plain COMMENT "Playing the recorded game on the plain build" USES_TERMINAL VERBATIM)
+
+add_custom_target(package-tas
+    COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/tools/package_tas.py" "${CMAKE_BINARY_DIR}/fdny_tas with plain game.zip"
+        "${plain_exe}" "${plain}/Genesis.dll" "${plain}/D3DDrv.dll"
+    DEPENDS plain COMMENT "Packing fdny_tas with the plain game" USES_TERMINAL VERBATIM)

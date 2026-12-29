@@ -35,6 +35,18 @@ SHARED = ("Data",)                                              # big and only r
 kernel, user = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("user32", use_last_error=True)
 
 
+def mark(file):
+    """Makes one of our files one that fdny_tas takes."""
+    with open(file, "r+b") as exe:
+        exe.seek(60)
+        header, = struct.unpack("<I", exe.read(4))
+        if os.path.basename(file) == GAME:                      # fdny_tas knows the game by the time it was linked
+            exe.seek(header + 8)
+            exe.write(struct.pack("<I", LINKED))
+        exe.seek(header + 94)                                   # nothing goes to a random address
+        exe.write(b"\0")
+
+
 def prepare(original, run, files, hook, own=False):
     """A folder with the original game and our files in it."""
     os.makedirs(run, exist_ok=True)
@@ -52,16 +64,8 @@ def prepare(original, run, files, hook, own=False):
     for file in files:
         copy = os.path.join(run, PLACE.get(os.path.basename(file), ""), os.path.basename(file))
         shutil.copy(file, copy)
-        if own:
-            continue
-        with open(copy, "r+b") as exe:
-            exe.seek(60)
-            header, = struct.unpack("<I", exe.read(4))
-            if os.path.basename(file) == GAME:                  # fdny_tas knows the game by the time it was linked
-                exe.seek(header + 8)
-                exe.write(struct.pack("<I", LINKED))
-            exe.seek(header + 94)                               # nothing goes to a random address
-            exe.write(b"\0")
+        if not own:
+            mark(copy)
     if hook and not own:
         shutil.copy(hook, os.path.join(run, "dinput8.dll"))
 

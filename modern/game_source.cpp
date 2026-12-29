@@ -1,6 +1,7 @@
 #include "game_source.h"
 #include "cabinet.h"
 #include "md5.h"
+#include "movie_patch.h"
 #include <algorithm>
 #include <cctype>
 #include <fstream>
@@ -262,12 +263,45 @@ static bool WriteWhole(const fs::path& path, const Bytes& data)
     return false;
 }
 
+static std::string GetWriteProblem(const fs::path& folder, size_t size)
+{
+    std::error_code error;
+    fs::space_info space = fs::space(folder, error);
+    return !error && space.available < size ? "The disk is full."
+                                            : "This folder can't be written to. Move the game to another one, such as Documents.";
+}
+
+// The movie from the disc's one and our patch, or as it is in another folder of this version
+static bool GetMovie(GameSource& source, const fs::path& folder, const MoviePatch& movie, Bytes& data)
+{
+    Bytes original;
+    if (source.Read(movie.original, original) && ReadWhole(Join(folder, movie.patch), data) && ApplyMoviePatch(movie, original, data))
+        return true;
+    return source.Read(movie.movie, data) && GetMd5(data.data(), data.size()) == movie.movie.md5;
+}
+
 CopyResult CopyGame(GameSource& source, const fs::path& folder, const std::function<bool(float)>& progress)
 {
     CopyResult result;
     double total = 0, done = 0;
     for (int i = 0; i < gameFileCount; i++)
         total += gameFiles[i].size;
+    for (const MoviePatch& movie : moviePatches)
+        total += movie.original.size;
+    // First, as the game is taken to be complete when all its files are there. It can do without movies.
+    for (const MoviePatch& movie : moviePatches) {
+        fs::path path = Join(folder, movie.movie.path);
+        if (!progress((float)(done / total)))
+            return result.problem = "Stopped.", result;
+        done += movie.original.size;
+        if (Exists(path))
+            continue;
+        Bytes data;
+        if (!GetMovie(source, folder, movie, data))
+            result.noMovies++;
+        else if (!WriteWhole(path, data))
+            return result.problem = GetWriteProblem(folder, data.size()), result;
+    }
     for (int i = 0; i < gameFileCount; i++) {
         const GameFile& file = gameFiles[i];
         fs::path path = Join(folder, file.path);
@@ -285,13 +319,8 @@ CopyResult CopyGame(GameSource& source, const fs::path& folder, const std::funct
         }
         if (!settings && GetMd5(data.data(), data.size()) != file.md5)
             result.different++;
-        if (!WriteWhole(path, data)) {
-            std::error_code error;
-            fs::space_info space = fs::space(folder, error);
-            result.problem = !error && space.available < data.size() ? "The disk is full."
-                                                              : "This folder can't be written to. Move the game to another one, such as Documents.";
-            return result;
-        }
+        if (!WriteWhole(path, data))
+            return result.problem = GetWriteProblem(folder, data.size()), result;
     }
     std::error_code error;
     fs::create_directories(folder / "Saves", error);

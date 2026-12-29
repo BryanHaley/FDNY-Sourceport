@@ -21,6 +21,7 @@
     { "name": "check", "configurePreset": "default", "targets": ["check"] },
     { "name": "match", "configurePreset": "default", "targets": ["match"] },
     { "name": "replay", "configurePreset": "default", "targets": ["replay"] },
+    { "name": "package-tas", "configurePreset": "default", "targets": ["package-tas"] },
     { "name": "plain", "configurePreset": "default", "targets": ["plain"] },
     { "name": "replay-plain", "configurePreset": "default", "targets": ["replay-plain"] },
     { "name": "modern", "configurePreset": "modern", "configuration": "Release" },

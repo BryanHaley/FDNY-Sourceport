@@ -55,7 +55,7 @@ struct State {
     }
 };
 
-std::string GetMd5(const unsigned char* data, size_t size)
+Md5 GetMd5Bytes(const unsigned char* data, size_t size)
 {
     State state;
     size_t at = 0;
@@ -70,12 +70,17 @@ std::string GetMd5(const unsigned char* data, size_t size)
     memcpy(rest + length - 8, &bits, 8);
     for (at = 0; at < length; at += 64)
         state.Add(rest + at);
+    Md5 sum;
+    memcpy(sum.data(), &state, sum.size());
+    return sum;
+}
+
+std::string GetMd5(const unsigned char* data, size_t size)
+{
     std::string text;
-    for (uint32_t value : {state.a, state.b, state.c, state.d}) {
-        for (int i = 0; i < 4; i++, value >>= 8) {
-            text += "0123456789abcdef"[value >> 4 & 15];
-            text += "0123456789abcdef"[value & 15];
-        }
+    for (unsigned char value : GetMd5Bytes(data, size)) {
+        text += "0123456789abcdef"[value >> 4];
+        text += "0123456789abcdef"[value & 15];
     }
     return text;
 }

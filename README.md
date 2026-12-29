@@ -55,7 +55,7 @@ The modern build plays as the original does: the replay below gives the same res
 - The picture can have any size and shape, with the settings [above](#display). The settings of the screen replace the video driver and resolution in the options.
 - [OpenAL Soft](https://openal-soft.org) plays the sound instead of FMOD, as loud and from the same side as FMOD did. FMOD mixed at 22,050 Hz with a simple conversion, which made high tones harsher or duller. Here they are clean.
 - It can run in a window, and leaves the mouse and keyboard alone while you use another program.
-- The disc's three movies are in `modern/movies`, converted to Ogg Theora. TheoraPlay plays them in the game's window. Any key skips them.
+- The disc's three movies are converted to Ogg Theora, and TheoraPlay plays them in the game's window. Any key skips them. Neither the repository nor the zip has the movies: `modern/movies` has patches that turn your disc's movies into the converted ones when the game's files are copied. Without the disc's movies they are of no use. `tools/movie_patch.py` makes them.
 - Memory that the original read without setting it is zero. So a few things that were left to chance are now always the same.
 - Three faults of the engine are gone: it hung when a light was black, and drew wrong shadows and blended light maps in cases that this game's levels don't have.
 - The picture has 8 bits per colour, where the original's had 5. Fewer than 1% of the pixels are off by more than 8 of 255.
@@ -134,7 +134,13 @@ There is also a plain build, which has nothing of the original in it. The compil
 
 It is in `build/default/plain/`. `D3DDrv.dll` goes into the game's `Drivers` folder.
 
-The replay needs fdny_tas with `tools/fdny_tas.patch` applied. The patch lets it play without a visible window or a sound card, play an exe that has none of the original's code, and save pictures.
+The replays need fdny_tas 0.5.0 or later.
+
+To play the plain build with fdny_tas, run `cmake --build --preset package-tas`. It makes `build/default/fdny_tas with plain game.zip` from the plain build and the release of fdny_tas that the submodule `external/fdny_tas` is at. `Start plain game.bat` in it tells fdny_tas where the functions are.
+
+### Releases
+
+Pushing a version tag, such as `v0.1.0`, makes a GitHub release with the modern build. A tag such as `v0.1.0-beta` makes a pre-release. The workflow `Release` can also be started by hand; then the zip is at the end of the run's page.
 
 ## Credits
 
