@@ -1,4 +1,7 @@
 #include "Fire.h"
+#ifdef FDNY_MODERN
+#include "../modern/tas/tas.h"
+#endif
 
 #define SOURCE_FILE "main\\IO\\GameControls.cpp"
 
@@ -18,10 +21,18 @@ bool ActionMap::IsHeld(const String& name)
         for (int i = 0; i < action->bindings.Count(); i++) {
             InputBinding* binding = action->bindings[i];
             if (binding->source && binding->source->IsDown(binding->input))
+#ifdef FDNY_MODERN
+                return tas::AnswerButton(tas::Button::IsDown, name.Text(), true);
+#else
                 return true;
+#endif
         }
     }
+#ifdef FDNY_MODERN
+    return tas::AnswerButton(tas::Button::IsDown, name.Text(), false);
+#else
     return false;
+#endif
 }
 
 bool ActionMap::WasPressed(const String& name)
@@ -31,10 +42,18 @@ bool ActionMap::WasPressed(const String& name)
         for (int i = 0; i < action->bindings.Count(); i++) {
             InputBinding* binding = action->bindings[i];
             if (binding->source && binding->source->WasPressed(binding->input))
+#ifdef FDNY_MODERN
+                return tas::AnswerButton(tas::Button::WasPressed, name.Text(), true);
+#else
                 return true;
+#endif
         }
     }
+#ifdef FDNY_MODERN
+    return tas::AnswerButton(tas::Button::WasPressed, name.Text(), false);
+#else
     return false;
+#endif
 }
 
 bool ActionMap::WasReleased(const String& name)
@@ -44,10 +63,18 @@ bool ActionMap::WasReleased(const String& name)
         for (int i = 0; i < action->bindings.Count(); i++) {
             InputBinding* binding = action->bindings[i];
             if (binding->source && binding->source->WasReleased(binding->input))
+#ifdef FDNY_MODERN
+                return tas::AnswerButton(tas::Button::WasReleased, name.Text(), true);
+#else
                 return true;
+#endif
         }
     }
+#ifdef FDNY_MODERN
+    return tas::AnswerButton(tas::Button::WasReleased, name.Text(), false);
+#else
     return false;
+#endif
 }
 
 float ActionMap::GetAxis(const String& name)
@@ -61,6 +88,9 @@ float ActionMap::GetAxis(const String& name)
                 sum += binding->source->GetAxis(binding->input);
         }
     }
+#ifdef FDNY_MODERN
+    sum = tas::AnswerAxis(name.Text(), sum);
+#endif
     return sum;
 }
 

@@ -34,6 +34,9 @@ void Tool_Goggles::Tick()
         return;
     Rect area;
     overlay.GetClippedScreenRect(area);
+#ifdef FDNY_MODERN
+    area = display::BandToHud(area);
+#endif
     area.Left += 4;
     area.Top += 4;
     area.Right -= 4;
@@ -94,6 +97,9 @@ void Tool_Goggles::Init(PlayerRescueEnt* player)
     overlay.SetRect(place, NULL);
     topEdge.SetRectLTRB(place.Left, place.Top - 32, place.Right, place.Top, NULL);
     bottomEdge.SetRectLTRB(place.Left, place.Bottom, place.Right, place.Bottom + 32, NULL);
+#ifdef FDNY_MODERN
+    overlay.anchor.fit = topEdge.anchor.fit = bottomEdge.anchor.fit = display::Anchor::Band;
+#endif
     sound.Subscribe("Goggles", NULL, SOUND_WORLD);
 }
 

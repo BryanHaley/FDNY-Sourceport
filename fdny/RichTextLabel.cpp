@@ -113,10 +113,19 @@ void RichTextLabel::DrawGlyphQuad(const Point& at, char c)
         corners[i].r = color.r;
         corners[i].g = color.g;
         corners[i].b = color.b;
-        int32 x = corners[i].x, y = corners[i].y;
-        screenViewport.MapVirtToReal(x, y);
-        corners[i].x = x;
-        corners[i].y = y;
+#ifdef FDNY_MODERN
+        // In another size the parts of the original's pixels count
+        if (!display::IsExact()) {
+            corners[i].x = corners[i].x * screenViewport.width / 640 + screenViewport.left;
+            corners[i].y = corners[i].y * screenViewport.height / 480 + screenViewport.top;
+        } else
+#endif
+        {
+            int32 x = corners[i].x, y = corners[i].y;
+            screenViewport.MapVirtToReal(x, y);
+            corners[i].x = x;
+            corners[i].y = y;
+        }
         corners[i].a = alpha;
     }
     if (!screenViewport.ClipQuad(corners, places))
@@ -130,7 +139,11 @@ void RichTextLabel::DrawGlyphQuad(const Point& at, char c)
     corners[3].u = places[3].X;
     corners[3].v = places[3].Y;
     ROCRender* render = game->GetRender();
+#ifdef FDNY_MODERN
+    display::DrawQuad(corners, picture, ((scaleX == 1.0f && scaleY == 1.0 && screenViewport.width == 640) ? LABEL_RENDER_SHARP : 0) | LABEL_RENDER, anchor, true);
+#else
     geEngine_RenderPoly(render->window->engine, corners, 4, picture, ((scaleX == 1.0f && scaleY == 1.0 && screenViewport.width == 640) ? LABEL_RENDER_SHARP : 0) | LABEL_RENDER);
+#endif
 }
 
 int RichTextLabel::MeasureLineWidth(String line)

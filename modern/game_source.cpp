@@ -1,65 +1,54 @@
 #include "game_source.h"
 #include "cabinet.h"
-#include <windows.h>
-#include <bcrypt.h>
+#include "md5.h"
 #include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <system_error>
 
 typedef std::vector<unsigned char> Bytes;
 
-static std::wstring Wide(const std::string& text)
+namespace fs = std::filesystem;
+
+static bool IsSame(const std::string& a, const std::string& b)
 {
-    return std::wstring(text.begin(), text.end()); // the game's names are plain ASCII
+    return a.size() == b.size()
+        && std::equal(a.begin(), a.end(), b.begin(), [](unsigned char a, unsigned char b) { return tolower(a) == tolower(b); });
 }
 
-static std::wstring Join(const std::wstring& folder, const std::wstring& name)
+// Where one of the game's files is
+static fs::path Join(const fs::path& folder, std::string name)
 {
-    return folder.empty() || folder.back() == L'\\' ? folder + name : folder + L"\\" + name;
+    std::replace(name.begin(), name.end(), '\\', '/');
+    return folder / name;
 }
 
-static std::string Md5(const Bytes& data)
+static bool Exists(const fs::path& path)
 {
-    unsigned char sum[16] = {};
-    unsigned char none = 0;
-    BCryptHash(BCRYPT_MD5_ALG_HANDLE, NULL, 0, data.empty() ? &none : const_cast<unsigned char*>(data.data()), (ULONG)data.size(), sum,
-        sizeof(sum));
-    std::string text;
-    for (unsigned char byte : sum) {
-        text += "0123456789abcdef"[byte >> 4];
-        text += "0123456789abcdef"[byte & 15];
-    }
-    return text;
+    std::error_code error;
+    return fs::exists(path, error);
 }
 
 class DiskFile : public Stream {
 public:
-    DiskFile(const std::wstring& path)
+    DiskFile(const fs::path& path) : file(path, std::ios_base::binary)
     {
-        file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-        LARGE_INTEGER length = {};
-        if (IsOpen())
-            GetFileSizeEx(file, &length);
-        size = length.QuadPart;
+        std::error_code error;
+        size = IsOpen() ? fs::file_size(path, error) : 0;
     }
-    ~DiskFile()
+    bool IsOpen() const { return file.is_open(); }
+    bool Read(uint64_t at, void* data, unsigned int count) override
     {
-        if (IsOpen())
-            CloseHandle(file);
+        file.clear();
+        return file.seekg(at) && file.read((char*)data, count);
     }
-    bool IsOpen() const { return file != INVALID_HANDLE_VALUE; }
-    bool Read(unsigned __int64 at, void* data, unsigned int count) override
-    {
-        LARGE_INTEGER place;
-        place.QuadPart = at;
-        DWORD done = 0;
-        return IsOpen() && SetFilePointerEx(file, place, NULL, FILE_BEGIN) && ReadFile(file, data, count, &done, NULL) && done == count;
-    }
-    unsigned __int64 size;
+    uint64_t size;
 
 private:
-    HANDLE file;
+    std::ifstream file;
 };
 
-static bool ReadWhole(const std::wstring& path, Bytes& data)
+static bool ReadWhole(const fs::path& path, Bytes& data)
 {
     DiskFile file(path);
     if (!file.IsOpen() || file.size > 0x40000000)
@@ -71,7 +60,7 @@ static bool ReadWhole(const std::wstring& path, Bytes& data)
 // A disc image: the files in its first folder (ISO 9660)
 class DiscImage {
 public:
-    bool Open(const std::wstring& path)
+    bool Open(const fs::path& path)
     {
         file.reset(new DiskFile(path));
         // Either only the data of each sector, or everything that is on the disc
@@ -106,7 +95,7 @@ public:
             }
             std::string found((const char*)&folder[i + 33], (std::min)((size_t)folder[i + 32], folder.size() - i - 33));
             found = found.substr(0, found.find(';'));
-            if (!_stricmp(found.c_str(), name.c_str())) {
+            if (IsSame(found, name)) {
                 at = *(unsigned int*)&folder[i + 2];
                 size = *(unsigned int*)&folder[i + 10];
                 return true;
@@ -119,13 +108,13 @@ public:
     bool ReadSectors(unsigned int first, void* data, unsigned int count)
     {
         if (sectorSize == 2048)
-            return file->Read((unsigned __int64)first * 2048, data, count * 2048);
+            return file->Read((uint64_t)first * 2048, data, count * 2048);
         const unsigned int MOST = 256;
         Bytes raw(MOST * sectorSize);
         unsigned char* out = (unsigned char*)data;
         while (count) {
             unsigned int now = (std::min)(count, MOST);
-            if (!file->Read((unsigned __int64)first * sectorSize, raw.data(), now * sectorSize - (sectorSize - sectorStart - 2048)))
+            if (!file->Read((uint64_t)first * sectorSize, raw.data(), now * sectorSize - (sectorSize - sectorStart - 2048)))
                 return false;
             for (unsigned int i = 0; i < now; i++, out += 2048)
                 memcpy(out, &raw[i * sectorSize + sectorStart], 2048);
@@ -143,7 +132,7 @@ private:
 class ImagePart : public Stream {
 public:
     ImagePart(std::shared_ptr<DiscImage> image, unsigned int sector, unsigned int size) : image(image), sector(sector), size(size) {}
-    bool Read(unsigned __int64 at, void* data, unsigned int count) override
+    bool Read(uint64_t at, void* data, unsigned int count) override
     {
         if (at > size || count > size - at)
             return false;
@@ -170,20 +159,15 @@ public:
 
 class InstalledSource : public GameSource {
 public:
-    InstalledSource(const std::wstring& folder) : folder(folder) {}
-    bool Read(const GameFile& file, Bytes& data) override { return ReadWhole(Join(folder, Wide(file.path)), data); }
+    InstalledSource(const fs::path& folder) : folder(folder) {}
+    bool Read(const GameFile& file, Bytes& data) override { return ReadWhole(Join(folder, file.path), data); }
 
 private:
-    std::wstring folder;
+    fs::path folder;
 };
 
-static bool Exists(const std::wstring& path)
-{
-    return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
-}
-
 // The image that a .cue file is about
-static std::wstring ImageOfCue(const std::wstring& path)
+static fs::path ImageOfCue(const fs::path& path)
 {
     Bytes data;
     if (!ReadWhole(path, data))
@@ -193,28 +177,26 @@ static std::wstring ImageOfCue(const std::wstring& path)
     if (end == std::string::npos)
         return path;
     std::string name = text.substr(start + 1, end - start - 1);
-    wchar_t wide[MAX_PATH] = {};
-    MultiByteToWideChar(CP_ACP, 0, name.c_str(), -1, wide, MAX_PATH);
-    std::wstring folder = path.substr(0, path.find_last_of(L"\\/") + 1);
-    return Exists(folder + wide) ? folder + wide : path.substr(0, path.rfind(L'.')) + L".bin";
+    fs::path image = path.parent_path() / name;
+    return Exists(image) ? image : fs::path(path).replace_extension(".bin");
 }
 
-std::unique_ptr<GameSource> OpenGameSource(const std::wstring& path, std::string& problem)
+std::unique_ptr<GameSource> OpenGameSource(const fs::path& path, std::string& problem)
 {
     problem.clear();
     std::unique_ptr<DiscSource> disc(new DiscSource);
     Bytes header;
     std::vector<std::unique_ptr<Stream>> volumes;
-    DWORD attributes = GetFileAttributesW(path.c_str());
-    if (attributes == INVALID_FILE_ATTRIBUTES) {
+    if (!Exists(path)) {
         problem = "That can't be opened.";
         return nullptr;
     }
-    if (attributes & FILE_ATTRIBUTE_DIRECTORY) {
-        if (ReadWhole(Join(path, L"data1.hdr"), header)) {
-            for (int i = 1; Exists(Join(path, L"data" + std::to_wstring(i) + L".cab")); i++)
-                volumes.emplace_back(new DiskFile(Join(path, L"data" + std::to_wstring(i) + L".cab")));
-        } else if (Exists(Join(path, L"texture.dat")) && Exists(Join(path, L"Data"))) {
+    std::error_code error;
+    if (fs::is_directory(path, error)) {
+        if (ReadWhole(Join(path, "data1.hdr"), header)) {
+            for (int i = 1; Exists(Join(path, "data" + std::to_string(i) + ".cab")); i++)
+                volumes.emplace_back(new DiskFile(Join(path, "data" + std::to_string(i) + ".cab")));
+        } else if (Exists(Join(path, "texture.dat")) && Exists(Join(path, "Data"))) {
             if (const GameFile* missing = FindMissingFile(path)) {
                 problem = std::string("That copy of the game isn't complete: ") + missing->path + " is missing.";
                 return nullptr;
@@ -225,7 +207,7 @@ std::unique_ptr<GameSource> OpenGameSource(const std::wstring& path, std::string
             return nullptr;
         }
     } else {
-        bool cue = path.size() > 4 && !_wcsicmp(path.c_str() + path.size() - 4, L".cue");
+        bool cue = IsSame(path.extension().string(), ".cue");
         std::shared_ptr<DiscImage> image(new DiscImage);
         if (!image->Open(cue ? ImageOfCue(path) : path)) {
             problem = "That isn't a disc image this can read. It has to be an ISO, or a BIN with its CUE.";
@@ -252,35 +234,35 @@ std::unique_ptr<GameSource> OpenGameSource(const std::wstring& path, std::string
     return disc;
 }
 
-const GameFile* FindMissingFile(const std::wstring& folder)
+const GameFile* FindMissingFile(const fs::path& folder)
 {
     for (int i = 0; i < gameFileCount; i++) {
         // The game writes this one itself
-        if (_stricmp(gameFiles[i].path, "FDNYFireFighter.cfg") && !Exists(Join(folder, Wide(gameFiles[i].path))))
+        if (!IsSame(gameFiles[i].path, "FDNYFireFighter.cfg") && !Exists(Join(folder, gameFiles[i].path)))
             return &gameFiles[i];
     }
     return NULL;
 }
 
 // Under another name until it is complete, so that a file that is there is a whole one
-static bool WriteWhole(const std::wstring& path, const Bytes& data)
+static bool WriteWhole(const fs::path& path, const Bytes& data)
 {
-    for (size_t i = path.find(L'\\', 3); i != std::wstring::npos; i = path.find(L'\\', i + 1))
-        CreateDirectoryW(path.substr(0, i).c_str(), NULL);
-    std::wstring part = path + L".part";
-    HANDLE file = CreateFileW(part.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (file == INVALID_HANDLE_VALUE)
-        return false;
-    DWORD done = 0;
-    bool fine = data.empty() || WriteFile(file, data.data(), (DWORD)data.size(), &done, NULL) && done == data.size();
-    CloseHandle(file);
-    if (fine && MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING))
+    std::error_code error;
+    fs::create_directories(path.parent_path(), error);
+    fs::path part = path;
+    part += ".part";
+    std::ofstream file(part, std::ios_base::binary);
+    file.write((const char*)data.data(), data.size());
+    file.close();
+    if (!file.fail())
+        fs::rename(part, path, error);
+    if (!file.fail() && !error)
         return true;
-    DeleteFileW(part.c_str());
+    fs::remove(part, error);
     return false;
 }
 
-CopyResult CopyGame(GameSource& source, const std::wstring& folder, const std::function<bool(float)>& progress)
+CopyResult CopyGame(GameSource& source, const fs::path& folder, const std::function<bool(float)>& progress)
 {
     CopyResult result;
     double total = 0, done = 0;
@@ -288,28 +270,31 @@ CopyResult CopyGame(GameSource& source, const std::wstring& folder, const std::f
         total += gameFiles[i].size;
     for (int i = 0; i < gameFileCount; i++) {
         const GameFile& file = gameFiles[i];
-        std::wstring path = Join(folder, Wide(file.path));
+        fs::path path = Join(folder, file.path);
         if (!progress((float)(done / total)))
             return result.problem = "Stopped.", result;
         done += file.size;
         if (Exists(path))
             continue;
         Bytes data;
-        bool settings = !_stricmp(file.path, "FDNYFireFighter.cfg");
+        bool settings = IsSame(file.path, "FDNYFireFighter.cfg");
         if (!source.Read(file, data)) {
             if (settings)
                 continue;
             return result.problem = std::string(file.path) + " can't be read.", result;
         }
-        if (!settings && Md5(data) != file.md5)
+        if (!settings && GetMd5(data.data(), data.size()) != file.md5)
             result.different++;
         if (!WriteWhole(path, data)) {
-            result.problem = GetLastError() == ERROR_DISK_FULL ? "The disk is full."
+            std::error_code error;
+            fs::space_info space = fs::space(folder, error);
+            result.problem = !error && space.available < data.size() ? "The disk is full."
                                                               : "This folder can't be written to. Move the game to another one, such as Documents.";
             return result;
         }
     }
-    CreateDirectoryW(Join(folder, L"Saves").c_str(), NULL);
+    std::error_code error;
+    fs::create_directories(folder / "Saves", error);
     progress(1.0f);
     return result;
 }

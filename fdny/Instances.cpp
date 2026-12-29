@@ -2,6 +2,9 @@
 #include "ScreenMetrics.h"
 #include "Window.h"
 #include <math.h>
+#ifdef FDNY_MODERN
+#include "../modern/display.h"
+#endif
 
 void Camera::Create()
 {
@@ -11,6 +14,9 @@ void Camera::Create()
     rect.Right = right;
     rect.Bottom = bottom;
     camera = geCamera_Create(fov, &rect);
+#ifdef FDNY_MODERN
+    display::SetCamera(camera, fov);
+#endif
 }
 
 void Camera::Destroy()
@@ -44,8 +50,13 @@ void Camera::SetViewRect(int left, int top, int right, int bottom)
     rect.Top = top;
     rect.Right = right;
     rect.Bottom = bottom;
+#ifdef FDNY_MODERN
+    if (camera)
+        display::SetCamera(camera, fov);
+#else
     if (camera)
         geCamera_SetAttributes(camera, fov, &rect);
+#endif
 }
 
 void Camera::Show()
@@ -80,8 +91,13 @@ void Camera::SetFov(float angle)
     rect.Bottom = bottom;
     rect.Right = right;
     fov = (float)tan(angle * 0.008726646259971648);
+#ifdef FDNY_MODERN
+    if (camera)
+        display::SetCamera(camera, fov);
+#else
     if (camera)
         geCamera_SetAttributes(camera, fov, &rect);
+#endif
 }
 
 Camera::Camera(MainWindow* window, ROCRender* render, EntityCam* owner, int id) : SceneObject(id)

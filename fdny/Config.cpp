@@ -1,6 +1,9 @@
 #include "Config.h"
 #include "FileTools.h"
 #include <fstream.h>
+#ifdef FDNY_MODERN
+#include "../modern/tas/tas.h"
+#endif
 
 #define SOURCE_FILE "main\\config.cpp"
 #define CONFIG_FILE "FDNYFirefighter.cfg"
@@ -73,6 +76,10 @@ static NamedValue* FindNamedValue(const String& name)
 
 void SaveConfig()
 {
+#ifdef FDNY_MODERN
+    if (tas::IsSession())
+        return;
+#endif
     ofstream file(CONFIG_FILE);
     for (Section* section = sections; section->name; section++) {
         String line;

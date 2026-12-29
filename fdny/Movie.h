@@ -1,7 +1,11 @@
 #pragma once
 #include "PtrArray.h"
 #include "Text.h"
+#ifdef FDNY_MODERN
+#include "../modern/platform.h"
+#else
 #include <windows.h>
+#endif
 
 #define MOVIE_EVENT (WM_APP + 1)
 

@@ -1,18 +1,21 @@
-// How the game's window behaves on today's Windows
+// The one window of the program, from the launcher to the end
 #pragma once
-#include <windows.h>
 
-// The game always asks for the whole screen. When the player wants a window, this gives it a frame and a fitting size.
-void ArrangeWindow(HWND window);
+#include <SDL3/SDL_rect.h>
 
-// How large the picture in a window is: as fits on the screen, or as in the original
-SIZE GetPictureSize(bool sharp);
+struct SDL_Window;
+union SDL_Event;
 
-// The part of the window that a movie fills without being stretched
-RECT GetMovieArea(HWND window);
+// Gives NULL, and tells the player, if OpenGL 3.3 isn't there
+SDL_Window* OpenGameWindow();
+SDL_Window* GetGameWindow();
+void CloseGameWindow();
 
-// Keeps the unseen cursor inside the window while the player uses the game
-void HoldCursor();
-
-// Whether the player is using another program, so that what they type there isn't for the game
-bool IsAnotherProgramInFront();
+// Makes the window and the mouse as the settings say
+void ApplySettings();
+// Takes the events that are for the window itself, such as Alt+Enter
+bool HandleWindowEvent(const SDL_Event& event);
+// While the game has the mouse, it has no pointer and can't leave the window
+void HoldMouse(bool hold);
+// Where a picture of this shape goes in the window, in pixels: as large as fits, in the middle
+SDL_Rect FitIntoWindow(int width, int height);

@@ -8,7 +8,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef FDNY_MODERN
+#include "../modern/platform.h"
+#else
 #include <windows.h>
+#endif
 
 bool CharsEqual(char a, char b);
 bool CharsEqualIgnoreCase(char a, char b);

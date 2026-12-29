@@ -5,6 +5,7 @@
 #include <windows.h>
 #ifdef FDNY_MODERN
 #include "../modern/game_window.h"
+#include "../modern/tas/tas.h"
 #include "Window.h"
 #endif
 
@@ -46,6 +47,10 @@ bool PlayFullscreenMovie(HWND window, const String& file)
 {
     if (moviePlaying || !FileExists(file))
         return false;
+#ifdef FDNY_MODERN
+    if (tas::IsSession())
+        return false;
+#endif
 
     graph = NULL;
     control = NULL;

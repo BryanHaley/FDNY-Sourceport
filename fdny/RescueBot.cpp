@@ -4,6 +4,9 @@
 #include "Victims.h"
 #include "Window.h"
 #include "WorldTrace.h"
+#ifdef FDNY_MODERN
+#include "../modern/tas/tas.h"
+#endif
 
 // rescue\RescueBot.cpp: the other firefighters who rescue some of the victims and talk over the radio
 
@@ -102,6 +105,10 @@ void RescueBot::Init()
 // Takes the first victim that is in another room, out of sight and not near the player
 void RescueBot::TryStartRescue()
 {
+#ifdef FDNY_MODERN
+    if (tas::IsRescueBotOff())
+        return;
+#endif
     PlayerRescueEnt* player = game->GetPlayer();
     if (rescued) {
         (GenErr(SOURCE_FILE, 156) << "RESCUEBOT: Already rescuing someone").Commit(LOG_NOTE);

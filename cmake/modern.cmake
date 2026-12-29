@@ -7,77 +7,129 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
+# Libraries, with their own options
+set(SDL_SHARED OFF)
+set(SDL_STATIC ON)
+set(SDL_TEST_LIBRARY OFF)
+set(SDL_AUDIO OFF) # OpenAL Soft plays the sound
+set(SDL_GPU OFF)
+set(SDL_RENDER OFF)
+add_subdirectory(external/sdl EXCLUDE_FROM_ALL)
+set(ALSOFT_UTILS OFF)
+set(ALSOFT_EXAMPLES OFF)
+set(ALSOFT_INSTALL OFF)
+set(ALSOFT_EAX OFF)
+set(ALSOFT_EMBED_HRTF_DATA OFF)
+set(ALSOFT_ENABLE_MODULES OFF)
+set(ALSOFT_UPDATE_BUILD_VERSION OFF)
+add_subdirectory(external/openal-soft EXCLUDE_FROM_ALL) # a DLL, as its licence wants
+set(imgui external/imgui)
+add_library(imgui STATIC ${imgui}/imgui.cpp ${imgui}/imgui_draw.cpp ${imgui}/imgui_tables.cpp ${imgui}/imgui_widgets.cpp
+    ${imgui}/backends/imgui_impl_sdl3.cpp ${imgui}/backends/imgui_impl_opengl3.cpp)
+target_include_directories(imgui PUBLIC ${imgui})
+target_link_libraries(imgui PUBLIC SDL3::SDL3-static)
+
+# The movies' decoder and the parts of its three libraries that it needs
+set(ogg "${CMAKE_SOURCE_DIR}/external/libogg")
+set(vorbis "${CMAKE_SOURCE_DIR}/external/libvorbis")
+set(theora "${CMAKE_SOURCE_DIR}/external/libtheora")
+set(movie_sources external/theoraplay/theoraplay.c ${ogg}/src/bitwise.c ${ogg}/src/framing.c)
+foreach(name analysis bitrate block codebook envelope floor0 floor1 info lookup lpc lsp mapping0 mdct psy registry res0 sharedbook
+        smallft synthesis window)
+    list(APPEND movie_sources ${vorbis}/lib/${name}.c)
+endforeach()
+foreach(name apiwrapper bitpack decapiwrapper decinfo decode dequant fragment huffdec idct info internal quant state)
+    list(APPEND movie_sources ${theora}/lib/${name}.c)
+endforeach()
+add_library(theoraplay STATIC ${movie_sources})
+target_include_directories(theoraplay PUBLIC external/theoraplay PRIVATE ${ogg}/include ${vorbis}/include ${vorbis}/lib ${theora}/include)
+target_compile_options(theoraplay PRIVATE /W0 /arch:IA32)
+target_compile_definitions(theoraplay PRIVATE _CRT_SECURE_NO_WARNINGS)
+
+# Their arc functions for other processors would bring in the library's own (see modern/arc.cpp)
+target_compile_options(imgui PRIVATE /arch:IA32)
+target_compile_options(SDL3-static PRIVATE /arch:IA32)
+
 # The code was written for a compiler that allowed more. /arch:IA32 and /fp:fast calculate as
 # the original did. Functions that rounded every step then say so.
 add_compile_options(/MP8 /W0 /permissive /Zc:wchar_t- /Zc:strictStrings- /Zc:threadSafeInit- /GR- /arch:IA32 /fp:fast)
 add_compile_definitions(FDNY_MODERN GENESIS_FDNY_BEHAVIOR WIN32 _WINDOWS _MBCS
-    _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE _WINSOCK_DEPRECATED_NO_WARNINGS _WIN32_WINNT=0x0A00 DIRECTINPUT_VERSION=0x0800)
+    _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE _WINSOCK_DEPRECATED_NO_WARNINGS _WIN32_WINNT=0x0A00)
 
 include(cmake/engine_sources.cmake)
 
-# FMOD comes with the game, without an import library. It is only loaded when it is there.
-set(fmod_lib "${CMAKE_BINARY_DIR}/fmod.lib")
-execute_process(COMMAND "${CMAKE_AR}" /nologo /machine:x86 "/def:${CMAKE_SOURCE_DIR}/modern/fmod.def" "/out:${fmod_lib}"
-    COMMAND_ERROR_IS_FATAL ANY OUTPUT_QUIET)
-
 # The library's own random numbers would be another row in every thread.
-add_library(genesis SHARED ${genesis_sources} modern/engine_random.c modern/arc.cpp)
-target_compile_definitions(genesis PRIVATE _USRDLL BUILDGENESIS GENESISDLLVERSION)
-target_include_directories(genesis PRIVATE modern/compat ${engine_folders} external/fmod)
-set_target_properties(genesis PROPERTIES OUTPUT_NAME Genesis)
-target_link_libraries(genesis PRIVATE winmm urlmon)
+# The game has its own fonts and sound, and files are read with the C library
+list(REMOVE_ITEM genesis_sources genesis3d/Font/font.c genesis3d/Font/wgClip.c genesis3d/Sound.c genesis3d/Sound3d.c genesis3d/VFile/fsdos.c)
+file(GLOB driver_sources CONFIGURE_DEPENDS genesis3d/Engine/Drivers/GL33Drv/*.cpp)
+add_library(genesis OBJECT ${genesis_sources} genesis3d/VFile/fsstdio.c ${driver_sources} modern/engine_random.c modern/arc.cpp)
+# The compiler rounds some of the engine's calculations in the original's places only if it takes these functions for those of a DLL.
+target_compile_definitions(genesis PRIVATE BUILDGENESIS GENESISDLLVERSION)
+set(zeroed_memory malloc=AllocateCleared realloc=ReallocateCleared) # see modern/memory.cpp
+target_compile_definitions(genesis PRIVATE ${zeroed_memory})
+target_include_directories(genesis PRIVATE modern/compat ${engine_folders})
+target_link_libraries(genesis PUBLIC SDL3::SDL3-static)
 
-add_library(d3ddrv SHARED ${d3ddrv_sources})
-target_compile_definitions(d3ddrv PRIVATE _USRDLL D3DDRV_EXPORTS)
-target_include_directories(d3ddrv PRIVATE modern/compat ${engine_folders})
-set_target_properties(d3ddrv PROPERTIES OUTPUT_NAME D3DDrv)
-target_link_libraries(d3ddrv PRIVATE winmm dxguid ddraw)
-
+# What only the original's Windows needs
 file(GLOB sources CONFIGURE_DEPENDS fdny/*.cpp)
-set(imgui external/imgui)
-add_library(launcher STATIC modern/launcher.cpp modern/video_settings.cpp modern/game_window.cpp modern/game_source.cpp modern/cabinet.cpp modern/game_files.cpp ${imgui}/imgui.cpp
-    ${imgui}/imgui_draw.cpp ${imgui}/imgui_tables.cpp ${imgui}/imgui_widgets.cpp ${imgui}/backends/imgui_impl_win32.cpp
-    ${imgui}/backends/imgui_impl_dx11.cpp)
-target_include_directories(launcher PRIVATE ${imgui})
-target_link_libraries(launcher PUBLIC d3d11 bcrypt dwmapi)
-
-add_executable(game WIN32 ${sources} modern/arc.cpp modern/memory.cpp modern/windows.manifest fdny/fdny.rc)
-target_include_directories(game PRIVATE modern/compat ${engine_folders} external/fmod)
-set_target_properties(game PROPERTIES OUTPUT_NAME FDNYFirefighter)
-target_link_libraries(game PRIVATE launcher genesis "${fmod_lib}" delayimp winmm dinput8 dxguid strmiids)
-target_link_options(game PRIVATE /DELAYLOAD:fmod.dll)
-
-# Maps of where the linker put everything, for the replay, which needs every function in a place of its own
-foreach(part game genesis d3ddrv)
-    target_link_options(${part} PRIVATE "/MAP:${CMAKE_BINARY_DIR}/${part}.map" /INCREMENTAL:NO /OPT:NOICF)
-    list(APPEND modern_files "$<TARGET_FILE:${part}>")
-    list(APPEND modern_places COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/tools/places.py" "$<TARGET_FILE:${part}>" "${CMAKE_BINARY_DIR}/${part}.map")
+foreach(name CallStack DiscCheck Main MixerControl ModeDialog Mouse Movie Win32File WindowMessages)
+    list(REMOVE_ITEM sources "${CMAKE_SOURCE_DIR}/fdny/${name}.cpp")
 endforeach()
 
-# A zip to play from, without any of the game's files
-set(DGVOODOO_ROOT "$ENV{DGVOODOO_ROOT}" CACHE PATH "The folder with dgVoodoo 2's 32-bit DDraw.dll and D3DImm.dll, for the package")
-if(DGVOODOO_ROOT)
-    set(package "${CMAKE_BINARY_DIR}/FDNY Firefighter")
-    set(copy COMMAND ${CMAKE_COMMAND} -E copy)
-    add_custom_target(package
-        COMMAND ${CMAKE_COMMAND} -E rm -rf "${package}" "${package}.zip"
-        COMMAND ${CMAKE_COMMAND} -E make_directory "${package}/Drivers" "${package}/Licenses"
-        ${copy} "$<TARGET_FILE:game>" "$<TARGET_FILE:genesis>" "${DGVOODOO_ROOT}/DDraw.dll" "${DGVOODOO_ROOT}/D3DImm.dll" "${package}"
-        ${copy} "$<TARGET_FILE:d3ddrv>" "${package}/Drivers"
-        ${copy} modern/readme.txt "${package}/Readme.txt"
-        ${copy} external/imgui/LICENSE.txt "${package}/Licenses/Dear ImGui.txt"
-        ${copy} genesis3d/g3dlicense.txt "${package}/Licenses/Genesis3D.txt"
-        COMMAND ${CMAKE_COMMAND} -E chdir "${CMAKE_BINARY_DIR}" ${CMAKE_COMMAND} -E tar cf "${package}.zip" --format=zip "FDNY Firefighter"
-        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" DEPENDS game genesis d3ddrv COMMENT "Packing the game" VERBATIM)
-endif()
+# hltas reads and writes .fdnytas files. Its own build files would use another C++ library.
+set(hltas "${CMAKE_SOURCE_DIR}/external/hltas")
+set(rust_target i686-pc-windows-msvc)
+set(hltas_lib "${CMAKE_BINARY_DIR}/hltas/${rust_target}/release/hltas_cpp_bridge.lib")
+file(GLOB_RECURSE hltas_sources CONFIGURE_DEPENDS "${hltas}/src/*.rs" "${hltas}/hltas-cpp-bridge/src/*.rs")
+add_custom_command(OUTPUT "${hltas_lib}"
+    COMMAND ${CMAKE_COMMAND} -E env "RUSTFLAGS=-C target-feature=+crt-static"
+        cargo build --quiet --release --target ${rust_target} --target-dir "${CMAKE_BINARY_DIR}/hltas" --manifest-path "${hltas}/hltas-cpp-bridge/Cargo.toml"
+    DEPENDS ${hltas_sources} COMMENT "Building hltas" VERBATIM)
+file(GLOB tas_sources CONFIGURE_DEPENDS modern/tas/*.cpp)
+file(GLOB modern_sources CONFIGURE_DEPENDS modern/*.cpp)
+list(REMOVE_ITEM modern_sources "${CMAKE_SOURCE_DIR}/modern/memory.cpp" "${CMAKE_SOURCE_DIR}/modern/arc.cpp")
+add_library(modern STATIC ${modern_sources} ${tas_sources} "${hltas}/cpp/src/hltas.cpp" "${hltas_lib}")
+target_include_directories(modern PRIVATE modern/compat ${engine_folders} external/dr_mp3 "${hltas}/cpp/src")
+target_link_libraries(modern PUBLIC imgui theoraplay OpenAL::OpenAL "${hltas_lib}" ws2_32 userenv ntdll bcrypt advapi32) # Rust's library needs these
 
-# The replay needs Python, the original game and fdny_tas.
+add_executable(game WIN32 ${sources} modern/memory.cpp modern/windows.manifest fdny/fdny.rc)
+target_compile_definitions(game PRIVATE ${zeroed_memory})
+target_include_directories(game PRIVATE modern/compat ${engine_folders})
+set_target_properties(game PROPERTIES OUTPUT_NAME FDNYFirefighter)
+target_link_libraries(game PRIVATE modern genesis)
+target_link_options(game PRIVATE /IGNORE:4217 /IGNORE:4286) # the game takes the engine for a DLL
+
+target_link_options(game PRIVATE "/MAP:${CMAKE_BINARY_DIR}/game.map")
+
+# A zip to play from, without any of the game's files
+set(package "${CMAKE_BINARY_DIR}/FDNY Firefighter")
+set(copy COMMAND ${CMAKE_COMMAND} -E copy)
+add_custom_target(package
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${package}" "${package}.zip"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${package}/Licenses"
+    ${copy} "$<TARGET_FILE:game>" "$<TARGET_FILE:OpenAL::OpenAL>" "${package}"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory modern/movies "${package}/Movies"
+    ${copy} modern/readme.txt "${package}/Readme.txt"
+    ${copy} external/imgui/LICENSE.txt "${package}/Licenses/Dear ImGui.txt"
+    ${copy} external/sdl/LICENSE.txt "${package}/Licenses/SDL.txt"
+    ${copy} external/openal-soft/COPYING "${package}/Licenses/OpenAL Soft.txt"
+    ${copy} external/dr_mp3/LICENSE "${package}/Licenses/dr_mp3.txt"
+    ${copy} external/hltas/LICENSE-MIT "${package}/Licenses/hltas.txt"
+    ${copy} external/theoraplay/LICENSE.txt "${package}/Licenses/TheoraPlay.txt"
+    ${copy} external/libogg/COPYING "${package}/Licenses/Ogg.txt"
+    ${copy} external/libvorbis/COPYING "${package}/Licenses/Vorbis.txt"
+    ${copy} external/libtheora/COPYING "${package}/Licenses/Theora.txt"
+    ${copy} genesis3d/g3dlicense.txt "${package}/Licenses/Genesis3D.txt"
+    COMMAND ${CMAKE_COMMAND} -E chdir "${CMAKE_BINARY_DIR}" ${CMAKE_COMMAND} -E tar cf "${package}.zip" --format=zip "FDNY Firefighter"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" DEPENDS game COMMENT "Packing the game" VERBATIM)
+
+# Plays the recorded game. The original's own run is needed for its pictures.
 find_package(Python3 COMPONENTS Interpreter)
 set(FDNY_ORIGINAL "$ENV{FDNY_ORIGINAL}" CACHE PATH "The original game's folder, for the replay")
-set(FDNY_TAS_HOOK "$ENV{FDNY_TAS_HOOK}" CACHE FILEPATH "fdny_tas's dinput8.dll, for the replay")
+set(FDNY_TAS_HOOK "$ENV{FDNY_TAS_HOOK}" CACHE FILEPATH "fdny_tas's dinput8.dll, which plays the original")
 if(Python3_FOUND AND FDNY_ORIGINAL)
-    add_custom_target(replay ${modern_places}
+    add_custom_target(replay
         COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/tools/replay.py" "${FDNY_ORIGINAL}" "${CMAKE_BINARY_DIR}/replay"
-            ${modern_files} --hook "${FDNY_TAS_HOOK}" --apart 0.5
-        DEPENDS game genesis d3ddrv COMMENT "Playing the recorded game on the modern build" VERBATIM)
+            "$<TARGET_FILE:game>" "$<TARGET_FILE:OpenAL::OpenAL>" --own --hook "${FDNY_TAS_HOOK}" --apart 1
+        DEPENDS game COMMENT "Playing the recorded game on the modern build" VERBATIM)
 endif()

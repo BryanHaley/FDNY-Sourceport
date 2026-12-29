@@ -1,9 +1,16 @@
 #pragma once
 #include "NameTree.h"
 #include "Text.h"
+#ifndef FDNY_MODERN
 #include <dinput.h>
+#endif
+#ifdef FDNY_MODERN
+#include "../modern/platform.h"
+#else
 #include <windows.h>
+#endif
 
+#ifndef FDNY_MODERN
 #ifndef DIRECTINPUT_VERSION
 #define DIRECTINPUT_VERSION 0x0800
 #endif
@@ -45,6 +52,7 @@ public:
 
     T* item;
 };
+#endif
 
 // What there is to press, besides the DIK_ codes of the keys
 enum InputCode {
@@ -91,14 +99,18 @@ public:
     void PollKeyboard();
     KeyState* GetKey(unsigned char key);
 
+#ifndef FDNY_MODERN
     ComPtr<IDirectInput8> directInput;
     ComPtr<IDirectInputDevice8> mouse;
+#endif
     int mouseX;
     int mouseY;
     KeyState leftButton;
     KeyState rightButton;
     KeyState keys[INPUT_KEYS];
+#ifndef FDNY_MODERN
     ComPtr<IDirectInputDevice8> keyboard;
+#endif
     bool anyKey;
 };
 

@@ -1,6 +1,9 @@
 #pragma once
 #include "Particles.h"
 #include "Rect.h"
+#ifdef FDNY_MODERN
+#include "../modern/display.h"
+#endif
 
 enum { LAST_FONT = 4 };
 
@@ -83,4 +86,7 @@ public:
     float scaleX;
     float scaleY;
     SArray<String> lines;
+#ifdef FDNY_MODERN
+    display::Anchor anchor;
+#endif
 };

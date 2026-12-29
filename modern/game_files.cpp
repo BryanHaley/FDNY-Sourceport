@@ -3,7 +3,6 @@
 
 const GameFile gameFiles[] = {
     { "FDNYFireFighter.cfg", 249, "f3f8fcf1a803e747c6e53af6058f8b40" },
-    { "fmod.dll", 128000, "bb6b6237dff57ed7149bf2304b5781ed" },
     { "texture.dat", 44, "7119d710d22b09460019509b9ce62f82" },
     { "Data\\Acts\\axe.act", 74272, "d40b8070b1c0c3c4698e594031e48e69" },
     { "Data\\Acts\\axel.act", 77448, "5e6cf29498b2e678bb144d32dea0bba9" },
@@ -131,9 +130,6 @@ const GameFile gameFiles[] = {
     { "Data\\menu\\ttl-records.bmp", 36056, "32fd622beb84309acb34159b6079425f" },
     { "Data\\menu\\ttl-report.bmp", 63056, "b5ffd4f824a4915cc18afeceedada6cf" },
     { "Data\\menu\\ttl-results.bmp", 36056, "f3d4e206f6ede73e7ef9f438afe85370" },
-    { "Data\\Movies\\ActiValue.avi", 2259968, "4c61f1d071bd0e157894ddbbdee18adf" },
-    { "Data\\Movies\\End.avi", 13153898, "0b6260b93483b166a952ab9c9d1ded1d" },
-    { "Data\\Movies\\Mekada.avi", 2158994, "b0a8802305c32d4e7ac3926caf5c5c06" },
     { "Data\\ResDefs\\hose.rrf", 4264, "acd8c950a325d514895a5ae026131892" },
     { "Data\\ResDefs\\input.rrf", 550, "fbe95cd21c5cc8d86c8e287ea9bb9d3c" },
     { "Data\\ResDefs\\menu.rrf", 3578, "4927ce90be757820b7117093a5c18c4c" },

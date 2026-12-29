@@ -134,8 +134,12 @@ void Sprite::Render()
     corners[3].v = clippedPlaces[3].Y;
     if (!alphaSet)
         corners[3].a = corners[2].a = corners[1].a = corners[0].a = alpha;
+#ifdef FDNY_MODERN
+    display::DrawQuad(corners, picture, (pixelAligned ? RENDER_PICTURE_SHARP : 0) | (additive ? RENDER_PICTURE_ADD : 0) | RENDER_PICTURE, anchor);
+#else
     geEngine_RenderPoly(game->GetRender()->window->engine, corners, 4, picture,
         (pixelAligned ? RENDER_PICTURE_SHARP : 0) | (additive ? RENDER_PICTURE_ADD : 0) | RENDER_PICTURE);
+#endif
     if (!alphaSet && animation && animation->flags & ANIM_CROSSFADE && animation->GetCurrentKey() != animation->GetNextKey()) {
         ROCRender* render = game->GetRender();
         picture = animation->GetNextBitmap(render);
@@ -149,8 +153,12 @@ void Sprite::Render()
             TintCorner(3, color);
         }
         corners[3].a = corners[2].a = corners[1].a = corners[0].a = nextAlpha;
+#ifdef FDNY_MODERN
+        display::DrawQuad(corners, picture, (pixelAligned ? RENDER_NEXT_SHARP : 0) | (additive ? RENDER_NEXT_ADD : 0) | RENDER_NEXT, anchor);
+#else
         geEngine_RenderPoly(game->GetRender()->window->engine, corners, 4, picture,
             (pixelAligned ? RENDER_NEXT_SHARP : 0) | (additive ? RENDER_NEXT_ADD : 0) | RENDER_NEXT);
+#endif
     }
 }
 

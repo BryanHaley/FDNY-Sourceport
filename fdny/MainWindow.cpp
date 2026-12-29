@@ -5,7 +5,7 @@
 #include "Window.h"
 
 #ifdef FDNY_MODERN
-#include "../modern/game_window.h"
+#include "../modern/tas/tas.h"
 #endif
 
 #define SOURCE_FILE "ROC\\Engine\\engine.cpp"
@@ -62,10 +62,12 @@ void MainWindow::SetActive(bool active)
     }
 }
 
+#ifndef FDNY_MODERN // see modern/window.cpp
 void MainWindow::Close()
 {
     PostMessage(handle, WM_CLOSE, 0, 0);
 }
+#endif
 
 void MainWindow::SetMousePosition(int x, int y)
 {
@@ -83,12 +85,23 @@ bool MainWindow::SetGame(RootWindow* game)
 
 void MainWindow::Update()
 {
+#ifdef FDNY_MODERN
+    if (!tas::BeginStep())
+        return;
+#endif
     if (game)
         game->Update();
+#ifdef FDNY_MODERN
+    tas::EndStep();
+#endif
 }
 
 void MainWindow::Render()
 {
+#ifdef FDNY_MODERN
+    if (!tas::ShouldDraw())
+        return;
+#endif
     if (game)
         game->RenderFrame();
 }
@@ -121,6 +134,7 @@ void MainWindow::OnChar(int key)
         console->OnChar(key, control, alt);
 }
 
+#ifndef FDNY_MODERN // see modern/window.cpp
 void MainWindow::OnMouse(int message, int x, int y)
 {
     if (!game)
@@ -165,6 +179,7 @@ void MainWindow::OnMouse(int message, int x, int y)
         break;
     }
 }
+#endif
 
 void MainWindow::DestroyEngine()
 {
@@ -188,6 +203,7 @@ void MainWindow::CreateSubsystems()
         console = new Console(640, 460);
 }
 
+#ifndef FDNY_MODERN // see modern/window.cpp
 DWORD WINAPI UpdateThread(void* unused)
 {
     while (!appRunning)
@@ -301,6 +317,7 @@ LRESULT CALLBACK MainWindow::WndProc(HWND window, UINT message, WPARAM wide, LPA
     }
     return DefWindowProc(window, message, wide, data);
 }
+#endif
 
 MainWindow::~MainWindow()
 {
@@ -310,6 +327,7 @@ MainWindow::~MainWindow()
         delete ::game->controls;
 }
 
+#ifndef FDNY_MODERN // see modern/window.cpp
 bool MainWindow::Init()
 {
     WNDCLASS windowClass;
@@ -369,9 +387,6 @@ bool MainWindow::Init()
     }
     geEngine_SetDriverAndMode(engine, currentMode->driver->driver, currentMode->mode);
     ShowWindow(handle, SW_SHOW);
-#ifdef FDNY_MODERN
-    ArrangeWindow(handle);
-#endif
     int32 modeWidth, modeHeight;
     geDriver_ModeGetWidthHeight(mode->mode, &modeWidth, &modeHeight);
     geEngine_SetGamma(engine, 1.0f);
@@ -384,6 +399,7 @@ bool MainWindow::Init()
     }
     return true;
 }
+#endif
 
 void MainWindow::GetSize(int* width, int* height)
 {

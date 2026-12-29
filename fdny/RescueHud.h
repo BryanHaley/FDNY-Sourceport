@@ -25,6 +25,11 @@ public:
 
     unsigned int startTime;
     RectTrack track;
+#ifdef FDNY_MODERN
+    void UpdateAnchor();
+
+    display::Anchor home; // where it flies to
+#endif
 };
 
 // An icon with a number next to it

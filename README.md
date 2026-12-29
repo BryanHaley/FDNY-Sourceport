@@ -4,7 +4,7 @@ The source of FDNY Firefighter: American Hero, decompiled and written by hand as
 
 - `fdny/`: the game
 - `genesis3d/`: the engine (submodule)
-- `modern/`: what only the version for today's Windows has
+- `modern/`: what only the version for today's computers has
 - `external/`: other people's code
 - `names.csv`: the address of each function in the original exe; those of the engine are in `tests/`
 - `tools/`, `tests/`: put the exe together and compare it with the original
@@ -17,20 +17,48 @@ Take the modern build's zip (see [Building](#building)) and unpack it into a fol
 - an image of it (ISO, or BIN with its CUE), or
 - a folder with the files of the CD or the installed game.
 
-It unpacks the files and checks each against the disc's. Then choose between full screen and a window. Alt+Enter switches while you play. Hold Shift while the game starts to see these choices again.
+It unpacks the files and checks each against the disc's. Then choose how to show the game: borderless, in a window or in full screen. Alt+Enter switches while you play. Hold Shift while the game starts to see these choices again.
 
-It needs Windows 10 or later and a graphics card with Direct3D 11. Nothing has to be installed.
+### Display
+
+F10 opens these settings while you play, and so does Display in the game's options. The launcher has them too. They show at once and are kept in `FDNYFirefighter.ini`.
+
+- **Screen**: borderless, a window or full screen, with the resolution of the last two. The window can have any size and shape.
+- **Field of view**: 71 degrees is the original's. It counts across a 4:3 screen: a wider window shows more at the sides, and a taller one more above and below.
+- **3D resolution**: of the view alone, from 25% to 200% of the window's. The HUD stays sharp.
+- **HUD size**: down to half. Each part stays in its corner.
+- **Vsync** and **raw mouse input**.
+
+Menus and movies are 4:3 pictures, so they get black bars on two sides in other shapes. With `MenusFit=0` in the file the menus are as small as in the original.
+
+None of this changes what happens in the game: recorded runs play the same with any settings.
+
+It needs Windows 10 or later and a graphics card with OpenGL 3.3. Nothing has to be installed.
+
+### Tool-assisted runs
+
+The modern build records and plays `.fdnytas` files, the format of fdny_tas. The same file gives the same run here and in the original with fdny_tas.
+
+- F11 starts the game again and records everything you do, to `tas/recording.fdnytas`. F11 again saves it.
+- F9 plays `tas/run.fdnytas`. A file dropped on `FDNYFirefighter.exe` is played too.
+- F5 pauses, F6 goes one frame ahead, F7 goes on. F8 is as fast as possible while you hold it. F1, F2 and F3 switch between normal speed and 2, 5 and 10 times as fast.
+
+`fdnytas.ini` changes the keys and files. The state of the game after each frame is in a log beside the recording. Saved games aren't touched: a run has its own.
+
+fdny_tas can't play how the hose is aimed on the levels with the fire engine, so a recording of those only works here.
 
 ### What differs from the original
 
 The modern build plays as the original does: the replay below gives the same result in every frame. These things differ:
 
-- It is drawn by [dgVoodoo 2](https://dege.freeweb.hu), at your screen's resolution unless you turn that off. The shape stays 4:3.
+- It uses [SDL 3](https://libsdl.org) for its window, mouse, keyboard and time, and draws with OpenGL 3.3 instead of Direct3D. The launcher and the game share one window.
+- The picture can have any size and shape, with the settings [above](#display). The settings of the screen replace the video driver and resolution in the options.
+- [OpenAL Soft](https://openal-soft.org) plays the sound instead of FMOD, as loud and from the same side as FMOD did. FMOD mixed at 22,050 Hz with a simple conversion, which made high tones harsher or duller. Here they are clean.
 - It can run in a window, and leaves the mouse and keyboard alone while you use another program.
-- Movies keep their shape on wide screens. The publisher's logo movie is skipped, because Windows no longer has the decoder it needs.
+- The disc's three movies are in `modern/movies`, converted to Ogg Theora. TheoraPlay plays them in the game's window. Any key skips them.
 - Memory that the original read without setting it is zero. So a few things that were left to chance are now always the same.
 - Three faults of the engine are gone: it hung when a light was black, and drew wrong shadows and blended light maps in cases that this game's levels don't have.
-- Pictures can differ by one step of brightness in a few pixels.
+- The picture has 8 bits per colour, where the original's had 5. Fewer than 1% of the pixels are off by more than 8 of 255.
 
 ## Match with the original
 
@@ -66,13 +94,19 @@ You need the Visual Studio 2026 build tools with C++, and CMake 4.2 or later. In
     cmake --preset modern
     cmake --build --preset modern
 
-This makes `FDNYFirefighter.exe`, `Genesis.dll` and `D3DDrv.dll` in `build/modern/bin/Release/`. It's a 32-bit program, because the game keeps addresses in 32-bit numbers. With `FDNY_ORIGINAL` and `FDNY_TAS_HOOK` set as below, `cmake --build --preset replay-modern` plays the recorded game on it.
+This makes `FDNYFirefighter.exe`, with the engine in it in `build/modern/bin/Release/`. It needs [Rust](https://rustup.rs) with the target `i686-pc-windows-msvc`, for hltas. It's a 32-bit program, because the game keeps addresses in 32-bit numbers. With `FDNY_ORIGINAL` and `FDNY_TAS_HOOK` set as below, `cmake --build --preset replay-modern` plays the recorded game on it.
 
-To make the zip, set `DGVOODOO_ROOT` to a folder with the 32-bit `DDraw.dll` and `D3DImm.dll` of dgVoodoo 2 before the first command, and then:
+To make the zip:
 
     cmake --build --preset package
 
 It is `build/modern/FDNY Firefighter.zip`. It has none of the game's files.
+
+It only runs on Windows today. For Linux this is left:
+
+- Assembler for Visual C++ in `modern/arc.cpp` and the engine's `bitmap_blitdata.c`, `list.c`, `Xform3d.c` and `tsc.c`
+- File names in the game's code and data with `\` and without regard to case
+- hltas built for 32-bit Linux
 
 ### Matching and plain
 

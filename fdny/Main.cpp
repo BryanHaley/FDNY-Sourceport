@@ -11,6 +11,7 @@
 #include <time.h>
 #ifdef FDNY_MODERN
 #include "../modern/launcher.h"
+#include "../modern/tas/tas.h"
 #endif
 
 #define SOURCE_FILE "main\\main.cpp"
@@ -92,8 +93,12 @@ static String WithoutSlash(String path)
 
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, int show)
 {
+#ifdef FDNY_MODERN
+    tas::Init(__argc, __argv);
+#else
     if (!IsOnlyInstance(MUTEX_NAME))
         return 0;
+#endif
     CoInitialize(NULL);
     if (!SetCurrentDirectory(GetFolder(programFolder).Text())) {
         MessageBox(GetDesktopWindow(), "Invalid working directory", "Error", MB_ICONERROR);
@@ -141,6 +146,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
         EverGame* evergame = new EverGame;
         evergame->Run();
         window->RunMessageLoop();
+#ifdef FDNY_MODERN
+        tas::Close();
+#endif
         TSoundEngine::Get()->Close();
         delete evergame;
         delete window;

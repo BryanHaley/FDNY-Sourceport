@@ -235,7 +235,11 @@ public:
 
     String name;
     int mode;
+#ifdef FDNY_MODERN
+    FILE* file; // see modern/file_stream.cpp
+#else
     HANDLE file;
+#endif
     int size;
     int position;
 };

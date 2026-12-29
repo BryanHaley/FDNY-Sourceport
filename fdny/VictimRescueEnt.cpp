@@ -6,6 +6,9 @@
 #include "WorldTrace.h"
 #include <map>
 #include <math.h>
+#ifdef FDNY_MODERN
+#include "../modern/tas/tas.h"
+#endif
 
 #define SOURCE_FILE "rescue\\VictimRescueEnt.cpp"
 
@@ -457,8 +460,12 @@ void VictimRescueEnt::Render()
     (GenErr(SOURCE_FILE, 143) << "TE_VictimRescue (" << data->name << "): Spawning at spot# " << index + 1 << " of "
                               << spots.Count() << " available spots. ")
         .Commit(LOG_MESSAGE);
-    if (ForceSpawnSpot(index))
+    if (ForceSpawnSpot(index)) {
+#ifdef FDNY_MODERN
+        tas::OnVictimSpawn(this);
+#endif
         SnapToFloor();
+    }
 
     // Each victim with the same model wears the next set of clothes
     static std::map<int, int> nextSkin;

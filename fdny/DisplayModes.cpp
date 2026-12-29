@@ -23,6 +23,7 @@ ModeEntry* DisplayModeList::FindModeByHandles(geDriver* driver, geDriver_Mode* m
     return found;
 }
 
+#ifndef FDNY_MODERN
 ModeEntry* DisplayModeList::PickModeViaDialog(HINSTANCE instance, HWND window)
 {
     geDriver_System* system = geEngine_GetDriverSystem(engine);
@@ -31,6 +32,7 @@ ModeEntry* DisplayModeList::PickModeViaDialog(HINSTANCE instance, HWND window)
     PickDisplayMode(instance, window, system, &driver, &mode);
     return FindModeByHandles(driver, mode);
 }
+#endif
 
 // The first of the good drivers that is there, in the mode that suits it
 ModeEntry* DisplayModeList::AutoPickDefaultMode()

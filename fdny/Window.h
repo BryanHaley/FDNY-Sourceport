@@ -162,7 +162,12 @@ public:
     void OnMouse(int message, int x, int y);
     void GetSize(int* width, int* height);
 
+#ifdef FDNY_MODERN
+    void PumpEvents();
+    void WaitForFocus();
+#else
     static LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wide, LPARAM data);
+#endif
 
     HINSTANCE instance;
     HWND handle;

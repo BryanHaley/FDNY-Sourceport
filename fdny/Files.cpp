@@ -94,6 +94,7 @@ String FolderOf(const String& path)
     return path.Left(at + 1);
 }
 
+#ifndef FDNY_MODERN // see modern/files.cpp
 static int GetSystemFolder(SystemFolder which, int size, char* path)
 {
     switch (which) {
@@ -125,13 +126,11 @@ bool FileExists(String path)
     return find != INVALID_HANDLE_VALUE;
 }
 
-#ifndef FDNY_MODERN // today there is only one kind of stream
 std::ostream& operator<<(std::ostream& stream, const String& text)
 {
     stream << text.Text();
     return stream;
 }
-#endif
 
 bool CreateFolders(String path)
 {
@@ -143,6 +142,7 @@ bool CreateFolders(String path)
     }
     return true;
 }
+#endif
 
 String EndWith(const String& text, char c)
 {
@@ -154,6 +154,7 @@ String EndWith(const String& text, char c)
     return result;
 }
 
+#ifndef FDNY_MODERN
 String GetFolder(SystemFolder which)
 {
     if (which == programFolder) {
@@ -206,6 +207,7 @@ void FindFiles(SArray<String>& found, const String& folder, const String& prefix
         FindClose(find);
     }
 }
+#endif
 
 void ListFiles(SArray<String>& found, const String& folder, const String& pattern, bool deep)
 {

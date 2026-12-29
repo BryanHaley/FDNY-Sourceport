@@ -1,6 +1,9 @@
 #include "ScreenMetrics.h"
 #include "DisplayModes.h"
 #include "Window.h"
+#ifdef FDNY_MODERN
+#include "../modern/display.h"
+#endif
 
 ScreenMetrics screenViewport;
 
@@ -135,6 +138,10 @@ bool ScreenMetrics::ClipQuad(GE_TLVertex* corners, Vec3* places)
     whole.Top = 0;
     whole.Right = 640;
     whole.Bottom = 480;
+#ifdef FDNY_MODERN
+    if (!display::IsMenu() && !display::IsExact())
+        whole = display::GetVisibleArea();
+#endif
     return ClipQuad(corners, places, whole);
 }
 

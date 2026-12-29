@@ -1,5 +1,8 @@
 #include "FileTools.h"
 #include "Session.h"
+#ifdef FDNY_MODERN
+#include "../modern/tas/tas.h"
+#endif
 
 #define SOURCE_FILE "main\\PlayerManager.cpp"
 
@@ -188,12 +191,20 @@ PlayerManager::PlayerManager()
     char folder[MAX_PATH];
     GetCurrentDirectory(MAX_PATH, folder);
     String path = AddSlash(folder, '/');
+#ifdef FDNY_MODERN
+    path += tas::GetSavesFolder().c_str();
+#else
     path += "Saves\\";
+#endif
     CreateFolders(path);
     String fileName;
     for (int i = 0; playerNames[i]; i++) {
         TPlayerInfo* player = new TPlayerInfo(playerNames[i]);
+#ifdef FDNY_MODERN
+        fileName.Format("%splayer%i.rb", tas::GetSavesFolder().c_str(), i);
+#else
         fileName.Format("saves\\player%i.rb", i);
+#endif
         if (FileExists(fileName)) {
             player->Load(fileName);
         } else {

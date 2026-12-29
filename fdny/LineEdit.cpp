@@ -1,4 +1,7 @@
 #include "LineEdit.h"
+#ifdef FDNY_MODERN
+#include "../modern/clock.h"
+#endif
 
 void LineEdit::SetCursor(int at)
 {

@@ -53,6 +53,9 @@ void PlayerUse::Init()
     curve.flags &= ~ANIM_LOOP;
     icon.SetParticleDef(&curve, true);
     icon.depth = 10.0f;
+#ifdef FDNY_MODERN
+    icon.anchor = {0.5f, 1.0f};
+#endif
     icon.SetVisible(false);
     icon.animation->flags |= 8;
     useSound.Subscribe("UseObject", 0, SOUND_WORLD);

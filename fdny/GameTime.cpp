@@ -1,12 +1,18 @@
 #include "GameTime.h"
+#ifdef FDNY_MODERN
+#include "../modern/clock.h"
+#include "../modern/platform.h"
+#else
 #include <windows.h>
 #include <mmsystem.h>
+#endif
 
 GameClock gameClock;
 
 const double SHORTEST_FRAME = 1.0 / 60;
 const double LONGEST_FRAME = 0.1;
 
+#ifndef FDNY_MODERN
 __int64 ReadCycleCounter()
 {
     __int64 count;
@@ -19,6 +25,7 @@ __int64 ReadCycleCounter()
     }
     return count;
 }
+#endif
 
 void FrameTimer::Pause()
 {

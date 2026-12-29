@@ -5,6 +5,9 @@
 #include "ScreenMetrics.h"
 #include "Window.h"
 #include <math.h>
+#ifdef FDNY_MODERN
+#include "../modern/display.h"
+#endif
 
 MenuManager* menus;
 String emptyText;
@@ -63,9 +66,15 @@ void MenuManager::TeardownToLoading()
     geEngine_SetGamma(mainWindow->engine, screenGamma);
     active = false;
     game->GetRender()->UseMenuWorld(false);
+#ifdef FDNY_MODERN
+    display::BeginFrame();
+#endif
     geEngine_BeginFrame(mainWindow->engine, NULL, FALSE);
     geEngine_DrawBitmap(mainWindow->engine, loadingPicture, NULL, place.Left, place.Top + screenViewport.height - geBitmap_Height(loadingPicture));
     geEngine_EndFrame(mainWindow->engine);
+#ifdef FDNY_MODERN
+    display::SetMenu(false);
+#endif
     screenViewport.InitFromDriverMode(game->GetRender());
     gameClock.UseLevelTime(false);
     session->SetAudioState(1, emptyText);
@@ -106,6 +115,9 @@ void MenuManager::Activate()
     screenViewport.left = place.Left;
     screenViewport.top = place.Top;
     game->GetRender()->UseMenuWorld(true);
+#ifdef FDNY_MODERN
+    display::SetMenu(true);
+#endif
     active = true;
 }
 

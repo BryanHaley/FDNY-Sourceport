@@ -79,7 +79,9 @@ void ReportError(ErrorReport* report)
             place += "]";
         }
         logFile << "FATAL ERROR " << place.Text() << ": " << report->text << '\n' << flush;
+#ifndef FDNY_MODERN
         logFile << GetCallStack().Text();
+#endif
         logFile << '\n' << flush;
         logFile.close();
     }
@@ -87,11 +89,17 @@ void ReportError(ErrorReport* report)
         inError = true;
         if (mainWindow) {
             mainWindow->DestroyEngine();
+#ifndef FDNY_MODERN
             ShowCursor(TRUE);
+#endif
         }
     } catch (...) {
     }
+#ifdef FDNY_MODERN
+    ShowError(report->text, "FATAL ERROR");
+#else
     MessageBox(NULL, report->text, "FATAL ERROR", MB_ICONERROR);
+#endif
     exit(1);
 }
 

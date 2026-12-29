@@ -3,14 +3,16 @@ frame's state with the original's, and the pictures of some.
 
 The recording and the original's state log are in the original folder's tas\\ (recording.fdnytas, recording.record.log).
 The game is played by fdny_tas (dinput8.dll). It hooks functions by address, so each of our files comes with a .places
-file that says where they are now. Only world_hash is left out of the comparison, because the original itself doesn't
-repeat it.
+file that says where they are now. The modern build plays recordings by itself (--own). Only world_hash is left out of the
+comparison, because the original itself doesn't repeat it.
 
-The pictures to compare with come from playing the original once, in replay-original beside the run folder. A few pixels differ from run to
-run, in smoke and water, so a picture may differ a little.
+The pictures to compare with come from playing the original once, in replay-original beside the run folder. A few pixels
+differ from run to run, in smoke and water, so a picture may differ a little. The modern build draws with OpenGL and more
+colours, so there only pixels count that are off by more than 8 of 255.
 
   --drawn      show every frame, at normal speed, in a window that can be seen (about 3 minutes)
   --visible    show the window; otherwise the game runs on a desktop of its own
+  --own        the build can play recordings itself
   --hook FILE  another dinput8.dll than the original folder's
   --apart N    how much of a picture may differ, in percent (0.1)"""
 import argparse
@@ -33,11 +35,13 @@ SHARED = ("Data",)                                              # big and only r
 kernel, user = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("user32", use_last_error=True)
 
 
-def prepare(original, run, files, hook):
+def prepare(original, run, files, hook, own=False):
     """A folder with the original game and our files in it."""
     os.makedirs(run, exist_ok=True)
     for name in os.listdir(original):
         there, here = os.path.join(original, name), os.path.join(run, name)
+        if own and name.lower() in ("dinput8.dll", "fmod.dll", "genesis.dll"):  # they are in the exe
+            continue
         if name in SHARED:
             if not os.path.isdir(here):
                 subprocess.run(["cmd", "/c", "mklink", "/J", here, there], check=True, stdout=subprocess.DEVNULL)
@@ -46,8 +50,10 @@ def prepare(original, run, files, hook):
         else:
             shutil.copy(there, here)
     for file in files:
-        copy = os.path.join(run, PLACE[os.path.basename(file)], os.path.basename(file))
+        copy = os.path.join(run, PLACE.get(os.path.basename(file), ""), os.path.basename(file))
         shutil.copy(file, copy)
+        if own:
+            continue
         with open(copy, "r+b") as exe:
             exe.seek(60)
             header, = struct.unpack("<I", exe.read(4))
@@ -56,7 +62,7 @@ def prepare(original, run, files, hook):
                 exe.write(struct.pack("<I", LINKED))
             exe.seek(header + 94)                               # nothing goes to a random address
             exe.write(b"\0")
-    if hook:
+    if hook and not own:
         shutil.copy(hook, os.path.join(run, "dinput8.dll"))
 
 
@@ -166,7 +172,26 @@ def explain(crashes, files):
         print("  " + re.sub(r"FDNYFirefighter\.exe\+([0-9A-Fa-f]+)", name, line.strip())[:1500])
 
 
-def pictures(run, original, apart):
+def colors(bitmap):
+    """The size of a BMP file's picture, and its colours in 8 bits each. The original's have 5."""
+    width, height, bits = *struct.unpack_from("<2i", bitmap, 18), struct.unpack_from("<H", bitmap, 28)[0]
+    data = bitmap[struct.unpack_from("<I", bitmap, 10)[0]:]
+    if bits == 16:
+        wide = [bytes((c & 31) * 255 // 31 for c in (n, n >> 5, n >> 10)) for n in range(1 << 15)]
+        data = b"".join(map(wide.__getitem__, (n & 0x7fff for n, in struct.iter_unpack("<H", data))))
+    return (width, height), data
+
+
+def visible_difference(ours, wanted):
+    """How many percent of the pixels are off by more than 8 of 255 in some colour. The modern build draws with 8 bits each."""
+    (size, ours), (wanted_size, wanted) = colors(ours), colors(wanted)
+    if size != wanted_size:
+        return 100
+    off = {i // 3 for i, d in enumerate(map(int.__sub__, ours, wanted)) if d > 8 or d < -8}
+    return 100 * len(off) / (size[0] * size[1])
+
+
+def pictures(run, original, apart, own):
     """The first of the pictures that differs by more than that percentage, and how much they differ at most."""
     most = 0
     for frame in SHOTS:
@@ -174,10 +199,13 @@ def pictures(run, original, apart):
         if not os.path.exists(ours):
             return f"there is no picture of frame {frame}", 0
         ours, wanted = open(ours, "rb").read(), open(wanted, "rb").read()
-        if len(ours) != len(wanted):
+        if own:
+            percent = visible_difference(ours, wanted)
+        elif len(ours) != len(wanted):
             return f"the picture of frame {frame} has another size", 0
-        both = (int.from_bytes(ours, "little") ^ int.from_bytes(wanted, "little")).to_bytes(len(ours), "little")
-        percent = 100 * (len(both) - both.count(0)) / len(both)
+        else:
+            both = (int.from_bytes(ours, "little") ^ int.from_bytes(wanted, "little")).to_bytes(len(ours), "little")
+            percent = 100 * (len(both) - both.count(0)) / len(both)
         if percent > apart:
             return f"{percent:.2f}% of the picture of frame {frame} differs", percent
         most = max(most, percent)
@@ -186,7 +214,8 @@ def pictures(run, original, apart):
 
 def play(a, run, files):
     """Plays the recording. What went wrong, and how long it took."""
-    prepare(a.original, run, files, a.hook)
+    own = a.own and bool(files)
+    prepare(a.original, run, files, a.hook, own)
     tas, name = os.path.join(run, "tas"), "replay"
     log, crashes = os.path.join(tas, name + ".log"), os.path.join(run, "fdnytas.log")
     for old in (log, crashes, *(os.path.join(tas, f"shot_{frame:05}.bmp") for frame in SHOTS)):
@@ -197,7 +226,8 @@ def play(a, run, files):
     if not changed:
         script = re.sub(r"(?m)^(version .*)$", r"\1\ndemo " + name, script, count=1)
     open(os.path.join(tas, name + ".fdnytas"), "w", encoding="utf-8").write(script)
-    open(os.path.join(tas, name + ".map"), "w").write(address_map(files))
+    if not own:
+        open(os.path.join(tas, name + ".map"), "w").write(address_map(files))
     environment = {k: v for k, v in os.environ.items() if not k.startswith("FDNYTAS_")}
     environment.update(FDNYTAS_MODE="play", FDNYTAS_FILE=f"tas\\{name}.fdnytas", FDNYTAS_EXIT="1", FDNYTAS_FASTFORWARD="max",
                        FDNYTAS_MAP=f"tas\\{name}.map")
@@ -222,6 +252,7 @@ def main():
     parser.add_argument("run")
     parser.add_argument("files", nargs="+")
     parser.add_argument("--hook")
+    parser.add_argument("--own", action="store_true")
     parser.add_argument("--drawn", action="store_true")
     parser.add_argument("--visible", action="store_true")
     parser.add_argument("--apart", type=float, default=0.1)
@@ -238,7 +269,7 @@ def main():
     if wrong:
         print("FAIL: " + wrong)
         return 1
-    wrong, most = pictures(run, original, a.apart)
+    wrong, most = pictures(run, original, a.apart, a.own)
     if wrong:
         print("FAIL: all frames are as in the original, but " + wrong)
         return 1

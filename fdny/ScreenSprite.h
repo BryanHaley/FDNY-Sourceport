@@ -1,6 +1,9 @@
 #pragma once
 #include "Particles.h"
 #include "Rect.h"
+#ifdef FDNY_MODERN
+#include "../modern/display.h"
+#endif
 
 // A bitmap on the screen, still or animated, that can be coloured and turned
 class Sprite : public Renderable {
@@ -57,5 +60,8 @@ public:
     bool pixelAligned; // one point of the bitmap is one pixel
     Vec3 tint;
     bool alphaSet;
+#ifdef FDNY_MODERN
+    display::Anchor anchor;
+#endif
 };
 void ResetParticleBudget();

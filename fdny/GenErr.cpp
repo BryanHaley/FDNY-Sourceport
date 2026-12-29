@@ -17,7 +17,7 @@ GenErr& GenErr::Commit(int kind)
     committed = true;
 
     char message[1024 + 1];
-    int length = min(text.pcount(), 1024);
+    int length = min((int)text.pcount(), 1024);
     strncpy(message, text.str(), length);
     message[length] = 0;
 

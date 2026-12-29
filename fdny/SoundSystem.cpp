@@ -1,6 +1,10 @@
 #include "Random.h"
 #include "Window.h"
 
+#ifdef FDNY_MODERN
+#include "../modern/tas/tas.h"
+#endif
+
 #define SOURCE_FILE "sound\\SoundSystem.cpp"
 
 // Distances are doubled, and so is what they do
@@ -145,7 +149,11 @@ void ROCSoundSystem::Play(SoundCue* cue, PlayMode mode)
     cue->channel = sample->Play(mode != PLAY_ONCE, false);
     cue->channel.SetVolume(GetVolume(cue->type));
     if (mode != PLAY_ONCE)
+#ifdef FDNY_MODERN
+        cue->channel.Seek(tas::GetSoundStart());
+#else
         cue->channel.Seek(RandomFloat());
+#endif
     cue->UpdatePosition();
     cue->channel.Resume();
 }

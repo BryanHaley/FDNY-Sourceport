@@ -143,6 +143,9 @@ void Tool_Hose::Init(PlayerRescueEnt* player)
     nextSteam = 0;
 
     lengthText.Init(1, true, -1);
+#ifdef FDNY_MODERN
+    lengthText.anchor = {1.0f, 1.0f};
+#endif
     nozzleSpray.Setup(false);
     nozzleSpray.SetWidth(20.0f);
     nozzleSpray.SetLength(30.0f);

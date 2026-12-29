@@ -13,10 +13,10 @@ enum EntryFlags {
 
 // Where a volume has the pieces of files that don't fit in one
 struct VolumeHeader {
-    unsigned __int64 dataOffset;
+    uint64_t dataOffset;
     unsigned int firstFile, lastFile;
-    unsigned __int64 firstOffset, firstSize, firstPackedSize;
-    unsigned __int64 lastOffset, lastSize, lastPackedSize;
+    uint64_t firstOffset, firstSize, firstPackedSize;
+    uint64_t lastOffset, lastSize, lastPackedSize;
 };
 static const int VOLUME_HEADER_AT = 20;
 
@@ -254,8 +254,8 @@ bool Cabinet::ReadPacked(const Entry& entry, std::vector<unsigned char>& data)
     for (unsigned int volume = entry.volume; done < size; volume++) {
         if (volume > volumes.size() || !volumes[volume - 1])
             return false;
-        unsigned __int64 offset = entry.offset;
-        unsigned __int64 part = size - done;
+        uint64_t offset = entry.offset;
+        uint64_t part = size - done;
         if (entry.flags & ENTRY_SPLIT) {
             VolumeHeader header;
             if (!volumes[volume - 1]->Read(VOLUME_HEADER_AT, &header, sizeof(header)))

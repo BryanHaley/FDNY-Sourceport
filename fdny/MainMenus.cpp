@@ -2,6 +2,10 @@
 #include "DisplayModes.h"
 #include "MenuScreens.h"
 #include "Window.h"
+#ifdef FDNY_MODERN
+#include "../modern/panel.h"
+#include "../modern/tas/tas.h"
+#endif
 
 // The start menu, the options, the credits, and what is shown first and last
 
@@ -232,6 +236,9 @@ void MenuScreen_Credits::Draw()
     GE_RGBA black;
     black.r = black.g = black.b = 0;
     black.a = 255;
+#ifdef FDNY_MODERN
+    display::FillMenuRect(back);
+#endif
     geEngine_FillRect(mainWindow->engine, &back, &black);
 
     line += gameClock.delta * 1.75;
@@ -368,14 +375,17 @@ void MenuScreen_Options::OnValueChanged(int id, float value)
 
 void MenuScreen_Options::OnConfirm(bool yes)
 {
+#ifndef FDNY_MODERN
     if (yes) {
         videoDriver = widgets[OPTION_DRIVER]->GetText();
         videoMode = widgets[OPTION_MODE]->GetText();
     }
+#endif
 }
 
 void MenuScreen_Options::ListDisplayModes()
 {
+#ifndef FDNY_MODERN
     widgets[OPTION_DRIVER]->ClearChoices();
     widgets[OPTION_MODE]->ClearChoices();
     String name;
@@ -398,6 +408,7 @@ void MenuScreen_Options::ListDisplayModes()
         if (!widgets[OPTION_MODE]->SelectText(videoMode))
             widgets[OPTION_MODE]->SelectIndex(0);
     }
+#endif
 }
 
 void MenuScreen_Options::OnActivate(bool active)
@@ -416,6 +427,10 @@ void MenuScreen_Options::OnActivate(bool active)
 
 void MenuScreen_Options::OnClick(int id)
 {
+#ifdef FDNY_MODERN
+    if (id == OPTION_BACK)
+        menus->GoBack();
+#else
     if (id == OPTION_BACK) {
         if (!(widgets[OPTION_DRIVER]->GetText() == videoDriver)
             || !(widgets[OPTION_MODE]->GetText() == videoMode))
@@ -432,7 +447,31 @@ void MenuScreen_Options::OnClick(int id)
                 widgets[OPTION_MODE]->SelectIndex(0);
         }
     }
+#endif
 }
+
+#ifdef FDNY_MODERN
+// Opens the settings of the screen, which stand where the original had its video driver and resolution
+class DisplayOption : public MenuWidget_OptionCycler {
+public:
+    DisplayOption(MenuScreen* screen, const geRect& place) : MenuWidget_OptionCycler(screen, "Display", OPTION_DRIVER, place)
+    {
+        AddChoice("Change (F10)");
+        SelectIndex(0);
+    }
+    // The original can't follow a session there
+    virtual void OnMouseDown(const Point& at)
+    {
+        if (!tas::IsSession())
+            MenuWidget::OnMouseDown(at);
+    }
+    virtual void OnClick(const Point& at)
+    {
+        if (!tas::IsSession())
+            settings_panel::Run();
+    }
+};
+#endif
 
 MenuScreen_Options::MenuScreen_Options(MenuManager* menus) : MenuScreen(menus, 11, 19)
 {
@@ -449,9 +488,13 @@ MenuScreen_Options::MenuScreen_Options(MenuManager* menus) : MenuScreen(menus, 1
         y += 55;
     }
     geRect driverPlace = {60, 560, y, y + 35};
+#ifdef FDNY_MODERN
+    widgets.Put(new DisplayOption(this, driverPlace), OPTION_DRIVER);
+#else
     widgets.Put(new MenuWidget_OptionCycler(this, "Video Driver", OPTION_DRIVER, driverPlace), OPTION_DRIVER);
     y += 55;
     geRect modePlace = {60, 560, y, y + 35};
     widgets.Put(new MenuWidget_OptionCycler(this, "Resolution", OPTION_MODE, modePlace), OPTION_MODE);
+#endif
     AddBackButton(OPTION_BACK);
 }

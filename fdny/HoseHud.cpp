@@ -1,6 +1,9 @@
 #include "PlayerHose.h"
 #include "ScreenMetrics.h"
 #include "Session.h"
+#ifdef FDNY_MODERN
+#include "../modern/hud_layout.h"
+#endif
 
 enum { FIRE_MARK_BITMAP = 19, WIN_CARD_BITMAP = 71, LOSE_CARD_BITMAP = 72 };
 enum { MARK_SIZE = 32, MARK_STEP = 40, MARK_LEFT = 8, BAR_BOTTOM = 448 };
@@ -69,6 +72,9 @@ void HoseHud::Update()
                 area.Left = (int)((x - MARK_SIZE) * rest + left);
                 area.Right = (int)((x + MARK_SIZE) * rest + right);
                 marks[i]->SetRect(area, NULL);
+#ifdef FDNY_MODERN
+                marks[i]->anchor = display::Anchor().Toward({0.0f, 1.0f}, part);
+#endif
                 top += MARK_STEP;
             }
         }
@@ -120,6 +126,9 @@ void HoseHud::Init(ROCRender* render, PlayerHose* player, HoseGfx* stream)
     loseSound.Subscribe("HoseLose", NULL, SOUND_PLAYER);
     hotspot = NULL;
     card.Init(this->render);
+#ifdef FDNY_MODERN
+    display::AnchorHud(*this);
+#endif
 }
 
 HoseHud::~HoseHud()

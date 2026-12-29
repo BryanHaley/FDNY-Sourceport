@@ -147,6 +147,9 @@ void Tool_Extinguisher::Init(PlayerRescueEnt* player)
     place.Bottom = 455;
     place.Top = 391;
     gauge.SetRect(place, 0.125f, 0.275f, 0.75f, 0.5f, 0.5f, 180.0f);
+#ifdef FDNY_MODERN
+    gauge.dial.anchor = gauge.needle.anchor = {1.0f, 1.0f};
+#endif
     level = 1.0f;
     usage = 0.1f;
 }

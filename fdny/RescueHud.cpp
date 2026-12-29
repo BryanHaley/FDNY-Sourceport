@@ -1,6 +1,9 @@
 #include "Config.h"
 #include "PlayerRescue.h"
 #include "Window.h"
+#ifdef FDNY_MODERN
+#include "../modern/hud_layout.h"
+#endif
 
 // rescue\RescueHud.cpp: all that is drawn over the view in the rescue levels
 
@@ -85,13 +88,29 @@ void SlideSprite::Start()
     Sprite::SetVisible(true);
     startTime = gameClock.time;
     SetRect(track.EvalRect(0.0f), 0);
+#ifdef FDNY_MODERN
+    UpdateAnchor();
+#endif
 }
 
 void SlideSprite::Update()
 {
     if (IsShown())
         SetRect(track.EvalRect((gameClock.time - startTime) * 0.001), 0);
+#ifdef FDNY_MODERN
+    UpdateAnchor();
+#endif
 }
+
+#ifdef FDNY_MODERN
+// It lets go of the middle of the screen while it flies, between the last two places
+void SlideSprite::UpdateAnchor()
+{
+    float from = track.times[track.times.Count() - 2], to = track.times[track.times.Count() - 1];
+    float part = ((gameClock.time - startTime) * 0.001f - from) / (to - from);
+    anchor = display::Anchor().Toward(home, part < 0.0f ? 0.0f : part > 1.0f ? 1.0f : part);
+}
+#endif
 
 void HudPanel::SetVisible(bool visible)
 {
@@ -399,6 +418,9 @@ void BonusPopup::Update(int number)
     String text;
     text.FormatInt(number);
     label.SetTextLayout(text, area, TEXT_MIDDLE, TEXT_FAR);
+#ifdef FDNY_MODERN
+    label.anchor = icon.anchor;
+#endif
 }
 
 SlideSprite::SlideSprite()
@@ -527,6 +549,9 @@ void RescueHud::Init(ROCRender* render, PlayerRescueEnt* player)
     hintSound.Subscribe("Hint", 0, SOUND_WORLD);
     Reset();
     ShowMissionText(5.0f, "Find and rescue the survivors!");
+#ifdef FDNY_MODERN
+    display::AnchorHud(*this);
+#endif
 }
 
 void RescueHud::Update()
@@ -598,6 +623,9 @@ void RescueHud::Update()
             String text;
             hoseLength.SetTextLayout(text.Format("%ift", player->GetHoseLength()), area, TEXT_FAR, TEXT_FAR);
             hoseLength.SetAlpha(0.75f);
+#ifdef FDNY_MODERN
+            hoseLength.anchor = tools[TOOL_HOSE].anchor;
+#endif
         } else {
             hoseLength.SetVisible(false);
         }

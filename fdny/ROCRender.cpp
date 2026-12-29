@@ -4,6 +4,10 @@
 #include "Window.h"
 #include <math.h>
 #include <stdlib.h>
+#ifdef FDNY_MODERN
+#include "../modern/display.h"
+#include "../modern/tas/tas.h"
+#endif
 
 #define SOURCE_FILE "ROC\\Renderer\\ROCRender.cpp"
 
@@ -106,7 +110,11 @@ Vec3 ROCRender::WorldToScreen(const Vec3& point)
     geVec3d world = point, screen;
     geCamera_Transform(camera, &world, &screen);
     geCamera_Project(camera, &screen, &screen);
+#ifdef FDNY_MODERN
+    return display::FromView(Vec3(screen.X, screen.Y, screen.Z));
+#else
     return Vec3(screen.X, screen.Y, screen.Z);
+#endif
 }
 
 void ROCRender::RenderView(Camera* view)
@@ -431,6 +439,9 @@ void ROCRender::RenderFrame(Callback callback)
         if (game->GetControls()->IsHeld("DBG_CRASH_TEST"))
             *nowhere = 0xDEADBEEF;
     }
+#ifdef FDNY_MODERN
+    display::BeginFrame();
+#endif
     GetResources()->CreateRenderables();
     PtrArray<Renderable> shown;
     PtrArray<Renderable>& all = GetResources()->renderables;
@@ -464,6 +475,11 @@ void ROCRender::RenderFrame(Callback callback)
             geEngine_FlushPipeline(window->engine);
             callback();
         }
+#ifdef FDNY_MODERN
+        geEngine_FlushPipeline(window->engine);
+        display::PlaceTexts();
+        tas::DrawStatus();
+#endif
         geEngine_EndFrame(window->engine);
     }
 }

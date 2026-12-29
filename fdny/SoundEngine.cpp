@@ -1,5 +1,8 @@
 #include "Regions.h"
 #include "GameSound.h"
+#ifdef FDNY_MODERN
+#include "../modern/tas/tas.h"
+#endif
 
 #define SOURCE_FILE "sound\\SoundEngine.cpp"
 
@@ -65,7 +68,12 @@ void TSoundEngine::Open(int mixRate)
 {
     if (open)
         return;
+#ifdef FDNY_MODERN
+    if (tas::IsHidden())
+        FSOUND_SetOutput(0); // silence
+#else
     FSOUND_SetHWND(GetForegroundWindow());
+#endif
     if (!FSOUND_Init(mixRate, 512, 0))
         (GenErr(SOURCE_FILE, 36) << "TSoundEngine::open(): Error opening sound engine.").Commit(LOG_FATAL);
     open = true;

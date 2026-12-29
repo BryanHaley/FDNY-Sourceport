@@ -1,5 +1,7 @@
 // Where the player's copy of the game is: its disc, an image of it, a copy of either in a folder, or the installed game.
 #pragma once
+#include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -19,7 +21,7 @@ extern const int gameFileCount;
 class Stream {
 public:
     virtual ~Stream() {}
-    virtual bool Read(unsigned __int64 at, void* data, unsigned int size) = 0;
+    virtual bool Read(uint64_t at, void* data, unsigned int size) = 0;
 };
 
 class GameSource {
@@ -30,10 +32,10 @@ public:
 };
 
 // Takes a folder, a drive or an image file. Gives nothing, and says why, when there's no game in it.
-std::unique_ptr<GameSource> OpenGameSource(const std::wstring& path, std::string& problem);
+std::unique_ptr<GameSource> OpenGameSource(const std::filesystem::path& path, std::string& problem);
 
 // The first file of the game that is missing in a folder, or NULL
-const GameFile* FindMissingFile(const std::wstring& folder);
+const GameFile* FindMissingFile(const std::filesystem::path& folder);
 
 struct CopyResult {
     std::string problem; // empty when all files are there
@@ -41,4 +43,4 @@ struct CopyResult {
 };
 
 // Puts all files that are missing into a folder. Progress gets the part done, and stops the work by returning false.
-CopyResult CopyGame(GameSource& source, const std::wstring& folder, const std::function<bool(float)>& progress);
+CopyResult CopyGame(GameSource& source, const std::filesystem::path& folder, const std::function<bool(float)>& progress);

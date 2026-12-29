@@ -1,8 +1,9 @@
 #include "Controls.h"
 #include <iostream.h>
-#include <windows.h>
 #ifdef FDNY_MODERN
-#include "../modern/game_window.h"
+#include "../modern/platform.h"
+#else
+#include <windows.h>
 #endif
 
 #define SOURCE_FILE "main\\IO\\DirectInputProvider.cpp"
@@ -126,6 +127,7 @@ float DirectInputSource::GetAxis(int axis)
     return 0.0f;
 }
 
+#ifndef FDNY_MODERN // see modern/input.cpp
 void DirectInputProvider::ReleaseDevices()
 {
     if (mouse)
@@ -146,6 +148,7 @@ static void CheckResult(HRESULT result, const char* what, const char* file, int 
     else
         (GenErr(file, line) << "DirectX error #" << result).Commit(LOG_ERROR);
 }
+#endif
 
 DirectInputProvider::DirectInputProvider()
 {
@@ -154,6 +157,7 @@ DirectInputProvider::DirectInputProvider()
     anyKey = false;
 }
 
+#ifndef FDNY_MODERN
 void DirectInputProvider::Init(HWND window)
 {
     const DWORD level = DISCL_NONEXCLUSIVE | DISCL_BACKGROUND;
@@ -186,18 +190,11 @@ void DirectInputProvider::Init(HWND window)
     CheckResult(keyboard->Acquire(), NULL, SOURCE_FILE, 85);
 }
 
+
 void DirectInputProvider::PollMouse()
 {
     mouseX = 0;
     mouseY = 0;
-#ifdef FDNY_MODERN
-    if (IsAnotherProgramInFront()) {
-        mouse->Unacquire();
-        leftButton.LetGo();
-        rightButton.LetGo();
-        return;
-    }
-#endif
     CheckResult(mouse->Acquire(), NULL, SOURCE_FILE, 104);
 
     DIDEVICEOBJECTDATA events[MAX_EVENTS];
@@ -234,15 +231,6 @@ void DirectInputProvider::PollMouse()
 
 void DirectInputProvider::PollKeyboard()
 {
-#ifdef FDNY_MODERN
-    if (IsAnotherProgramInFront()) {
-        keyboard->Unacquire();
-        for (int key = 0; key < INPUT_KEYS; key++)
-            keys[key].LetGo();
-        anyKey = false;
-        return;
-    }
-#endif
     CheckResult(keyboard->Acquire(), NULL, SOURCE_FILE, 153);
 
     DIDEVICEOBJECTDATA events[MAX_EVENTS];
@@ -268,6 +256,7 @@ void DirectInputProvider::PollKeyboard()
     for (i = 0; i < INPUT_KEYS; i++)
         keys[i].Update();
 }
+#endif
 
 void DirectInputSource::BindRawActions(ActionMap* actions)
 {
