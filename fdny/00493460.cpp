@@ -1,0 +1,50 @@
+struct Class_0040cdd0;
+struct Class_00423bd0;
+struct Class_00427170;
+struct Class_00429490;
+struct Class_0042c240;
+struct Class_0042d350;
+struct Class_004373f0;
+struct Class_0048dbe0;
+struct Data_00000000_220;
+struct Data_00000000_613;
+struct Data_0044c840;
+struct Data_0044f210;
+struct Data_004590c0;
+struct Data_004a0d60_3;
+struct Data_004a11f0;
+struct Data_004a12f0;
+struct Data_00503a70;
+struct Class_0040cdd0 { Class_00423bd0* field_0; int field_4; int field_8; int* field_c; Class_0042c240* field_10; int field_14; int field_18; Class_0042c240* field_1c; int field_20; int field_24; int field_28; int field_2c; int field_30; int field_34; char field_38; char unknown_39; char unknown_3a; char unknown_3b; Data_004a0d60_3* field_3c; int field_40; int field_44; int field_48; int field_4c; int field_50; float field_54; int field_58; int unknown_5c[4]; int field_6c; int unknown_70[2]; int field_78; int field_7c; int field_80; int field_84; int unknown_88[38]; Data_004590c0* field_120; int unknown_124[1]; float field_128; int unknown_12c[23]; int field_188; int field_18c; int field_190; int field_194; int field_198; int field_19c; int field_1a0; int unknown_1a4[1]; Data_0044f210* field_1a8; void sub_0043b6e0(int); };
+struct Class_00423bd0 { Class_004373f0* field_0; Class_004373f0* field_4; Class_004373f0* field_8; Class_004373f0* field_c; Class_004373f0* field_10; Class_004373f0* field_14; Class_004373f0* field_18; Class_004373f0* field_1c; Class_004373f0* field_20; Class_004373f0* field_24; int unknown_28[1]; Class_0042c240* field_2c; char field_30; };
+struct Class_0042c240 { int field_0; int field_4; int field_8; char field_c; char unknown_d; char unknown_e; char unknown_f; Class_004373f0* field_10; int field_14; int unknown_18[1]; int field_1c; int field_20; int unknown_24[1]; int field_28; int field_2c; int field_30; int field_34; char field_38; char field_39; char field_3a; char unknown_3b; int field_3c; Class_0042d350* field_40; int field_44; int field_48; int field_4c; int field_50; int field_54; int field_58; int field_5c; int field_60; int unknown_64[3]; Class_00427170* field_70; int field_74; int unknown_78[54]; char field_150; char unknown_151; char unknown_152; char unknown_153; Class_00429490* field_154; Data_00000000_220* field_158; int field_15c; int unknown_160[17]; int field_1a4; int unknown_1a8[51]; int field_274; int field_278; int field_27c; int field_280; char field_284; char field_285; char field_286; char unknown_287; int unknown_288[2]; int field_290; int field_294; };
+struct Class_004373f0 { Class_004373f0* field_0; Class_0040cdd0* field_4; Class_0042c240* field_8; Class_004373f0* field_c; Data_004a12f0* field_10; int field_14; Class_004373f0* field_18; char field_1c; char unknown_1d; char unknown_1e; char unknown_1f; Data_004a11f0* field_20; int field_24; Class_0042c240* field_28; int unknown_2c[4]; int field_3c; int field_40; Class_0048dbe0* field_44; float field_48; int field_4c; char field_50; char unknown_51; char unknown_52; char unknown_53; int unknown_54[53]; int field_128; int unknown_12c[52]; Class_0042c240* field_1fc; char field_200; char unknown_201; char unknown_202; char unknown_203; int unknown_204[41]; Data_00000000_613* field_2a8; int unknown_2ac[613]; int field_c40; int field_c44; int field_c48; int field_c4c; int field_c50; int field_c54; char field_c58; char unknown_c59; char unknown_c5a; char unknown_c5b; int field_c5c; int field_c60; int field_c64; int field_c68; Data_0044c840* field_c6c; int unknown_c70[16]; float field_cb0; int unknown_cb4[3]; int field_cc0; };
+struct Class_00493460 { int unknown_0[25]; int field_64; char sub_00493460(Class_0040cdd0* a1, int a2); };
+struct Data_00503a70 { Class_0042c240* field_0; };
+extern char DAT_00503a70[];
+int sub_004a5a84(int);
+extern "C" __declspec(dllimport) void geEngine_AddBitmap(int, ...);
+extern "C" __declspec(dllimport) int __fastcall geBitmap_CreateFromFile(int);
+extern "C" __declspec(dllimport) int __fastcall geVFile_OpenNewSystem(int, int, int, int, int);
+extern "C" __declspec(dllimport) void __fastcall geVFile_Close(int);
+
+char Class_00493460::sub_00493460(Class_0040cdd0* a1, int a2)
+{
+    int i1;
+    Class_004373f0* i2;
+    int i3;
+    Class_0040cdd0* i4;
+    Class_004373f0* i5;
+    i1 = geVFile_OpenNewSystem(0, 1, a2, 0, 1);
+    i2 = (Class_004373f0*)sub_004a5a84(8);
+    i3 = this->field_64;
+    i4 = (Class_0040cdd0*)((int)this + 96);
+    i4->sub_0043b6e0(i3 + 1);
+    ((Class_00423bd0*)((int)i4->field_0 + i3 * 4))->field_0 = i2;
+    i5 = (Class_004373f0*)geBitmap_CreateFromFile(i1);
+    i2->field_0 = i5;
+    i2->field_4 = a1;
+    geEngine_AddBitmap(((Data_00503a70*)DAT_00503a70)->field_0->field_74, (int)i5);
+    geVFile_Close(i1);
+    return 1;
+}

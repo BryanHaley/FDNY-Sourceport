@@ -1,0 +1,58 @@
+struct Class_004011c0;
+struct Class_0042c240;
+struct Class_0042d0a0;
+struct Class_0042d280;
+struct Class_0042d350;
+struct Class_004463f0;
+struct Class_00458d70;
+struct Class_00491bd0;
+struct Class_00491c80;
+struct Class_00492390;
+struct Class_00492a60;
+struct Data_0043d6a0_8;
+struct Data_0044ae80;
+struct Data_004974e0;
+struct Local_004974e0_13;
+struct Class_0042d0a0 { Class_0042c240* field_0; float field_4; float field_8; float field_c; float field_10; float field_14; float field_18; float field_1c; float field_20; float field_24; Class_0042c240* field_28; Class_0042c240* field_2c; Class_0042c240* field_30; float field_34; float field_38; float field_3c; Class_0042d350* field_40; float field_44; float field_48; float field_4c; char field_50; char unknown_51; char unknown_52; char unknown_53; float field_54; Class_00458d70* field_58; Class_004011c0* field_5c; Class_004463f0* field_60; Class_004463f0* field_64; Class_004463f0* field_68; int field_6c; int field_70; int field_74; int field_78; int field_7c; int field_80; int field_84; Data_0044ae80* field_88; Data_0044ae80* field_8c; int field_90; Class_00491bd0* field_94; int field_98; char field_9c; char unknown_9d; char unknown_9e; char unknown_9f; int unknown_a0[19]; char field_ec; void sub_0042d0a0(Class_0042d350*); };
+struct Class_0042d0a0_44 { Class_0042c240* field_0; float field_4; float field_8; float field_c; float field_10; float field_14; float field_18; float field_1c; float field_20; float field_24; Class_0042c240* field_28; Class_0042c240* field_2c; Class_0042c240* field_30; float field_34; float field_38; float field_3c; Class_0042d350* field_40; };
+struct Class_0042d280 { float field_0; float field_4; float field_8; Data_0043d6a0_8* field_c; Class_0042c240* field_10; Class_0042c240* field_14; Class_0042c240* field_18; Class_0042c240* field_1c; Class_0042c240* field_20; Class_0042c240* field_24; int field_28; int field_2c; int field_30; int unknown_34[1]; int field_38; int field_3c; int unknown_40[1]; int field_44; int field_48; int field_4c; int field_50; int field_54; int field_58; int unknown_5c[2]; float field_64; float field_68; void sub_0042d280(int, float, float, float); };
+struct Class_0042d350 { Class_0042c240* field_0; float field_4; float field_8; float field_c; float field_10; float field_14; float field_18; float field_1c; float field_20; float field_24; float field_28; float field_2c; int field_30; float field_34; float field_38; float field_3c; Class_0042d350* field_40; char field_44; char field_45; char field_46; char unknown_47; int field_48; int field_4c; Class_00492a60* field_50; int field_54; Class_00491c80* field_58; Class_00491c80* field_5c; char field_60; char field_61; char unknown_62; char unknown_63; Class_00491c80* field_64; int field_68; int field_6c; int unknown_70[3]; int field_7c; int field_80; int field_84; int field_88; int field_8c; int field_90; Class_00492390* field_94; int field_98; int field_9c; int field_a0; float field_a4; int field_a8; int field_ac; int field_b0; int field_b4; int field_b8; int field_bc; int field_c0; int field_c4; int field_c8; int field_cc; int field_d0; int field_d4; float field_d8; int field_dc; int field_e0; int field_e4; int field_e8; int field_ec; int field_f0; int field_f4; int field_f8; int field_fc; };
+struct Local_004974e0_13 { float field_0; float field_4; float field_8; float field_c; float field_10; float field_14; float field_18; float field_1c; int unknown_20[3]; float field_2c; float field_30; float field_34; };
+
+int sub_004974e0(Class_0042d0a0* a1, Data_004974e0* a2, Class_0042d350* a3)
+{
+    int o0[3];
+    Class_0042d0a0_44 o1;
+    float f5;
+    float f6;
+    float* i7;
+    float f9;
+    Class_0042d350* i10;
+    float f11;
+    float* i12;
+    Local_004974e0_13* i13;
+    ((Class_0042d0a0*)&o1)->sub_0042d0a0(a3);
+    i12 = (float*)8;
+    i12 = (float*)((int)a3 + (int)i12);
+    i13 = (Local_004974e0_13*)((int)a2 + 8);
+    f11 = i13->field_4 * a3->field_c + i13->field_0 * *i12 + *(float *)((int)i13 + -4) * a3->field_4;
+    o1.field_4 = f11;
+    f6 = i13->field_8 * a3->field_4;
+    i10 = a3;
+    i10 = (Class_0042d350*)((int)i10 + 12);
+    f9 = *(float *)&i10->field_0 * i13->field_10 + i13->field_c * a3->field_8;
+    f6 = f6 + f9;
+    i7 = (float*)((int)a3 + 4);
+    o1.field_8 = f6;
+    o1.field_c = i13->field_14 * *i7 + (i13->field_18 * a3->field_8 + i13->field_1c * a3->field_c);
+    f5 = *(float *)((int)i13 + -4);
+    o1.field_10 = f5 * a3->field_10 + (i13->field_0 * a3->field_14 + i13->field_4 * a3->field_18);
+    o1.field_14 = i13->field_8 * a3->field_10 + (i13->field_c * a3->field_14 + i13->field_10 * a3->field_18);
+    o1.field_18 = i13->field_14 * a3->field_10 + (i13->field_18 * a3->field_14 + i13->field_1c * a3->field_18);
+    o1.field_1c = a3->field_1c * *(float *)((int)i13 + -4) + (i13->field_0 * a3->field_20 + i13->field_4 * a3->field_24);
+    o1.field_20 = i13->field_8 * a3->field_1c + (i13->field_c * a3->field_20 + i13->field_10 * a3->field_24);
+    o1.field_24 = i13->field_14 * a3->field_1c + (i13->field_18 * a3->field_20 + i13->field_1c * a3->field_24);
+    ((Class_0042d280*)((int)&o1 + 52))->sub_0042d280((int)o0, i13->field_2c * a3->field_34, i13->field_30 * a3->field_38, i13->field_34 * a3->field_3c);
+    a1->sub_0042d0a0((Class_0042d350*)&o1);
+    return (int)a1;
+}

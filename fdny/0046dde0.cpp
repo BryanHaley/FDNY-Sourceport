@@ -1,0 +1,73 @@
+struct Class_0040cdd0;
+struct Class_00423bd0;
+struct Class_0042c240;
+struct Class_004373f0;
+struct Data_0044f210;
+struct Data_004590c0;
+struct Data_0047db10;
+struct Data_004a0d60_3;
+struct Class_0040cdd0 { Class_00423bd0* field_0; int field_4; int field_8; int* field_c; Class_0042c240* field_10; int field_14; int field_18; Class_0042c240* field_1c; int field_20; int field_24; int field_28; int field_2c; int field_30; int field_34; char field_38; char unknown_39; char unknown_3a; char unknown_3b; Data_004a0d60_3* field_3c; int field_40; int field_44; int field_48; int field_4c; int field_50; float field_54; int field_58; int unknown_5c[4]; int field_6c; int unknown_70[2]; int field_78; int field_7c; int field_80; int field_84; int unknown_88[38]; Data_004590c0* field_120; int unknown_124[1]; float field_128; int unknown_12c[23]; int field_188; int field_18c; int field_190; int field_194; int field_198; int field_19c; int field_1a0; int unknown_1a4[1]; Data_0044f210* field_1a8; void sub_0047db10(Class_004373f0*, Class_0040cdd0*, Class_0042c240*, Class_004373f0*, Data_0047db10*); void sub_0046dde0(); };
+struct Data_0047db10 { float field_0; float field_4; float field_8; };
+
+void Class_0040cdd0::sub_0046dde0()
+{
+    Data_0047db10 o0;
+    Class_004373f0* i1;
+    Class_004373f0* i2;
+    i1 = (Class_004373f0*)20;
+    do {
+        o0.field_0 = 1.0f;
+        o0.field_4 = 1.0f;
+        o0.field_8 = 1.0f;
+        ((Class_0040cdd0*)((int)this + 28))->sub_0047db10(i1, (Class_0040cdd0*)0x3d4ccccd, (Class_0042c240*)0x3f800000, (Class_004373f0*)0x3f800000, &o0);
+        i1 = (Class_004373f0*)((int)i1 + 1);
+    } while ((int)i1 <= 38);
+    this->field_34 = this->field_34 | 2;
+    i2 = (Class_004373f0*)120;
+    do {
+        o0.field_0 = 1.0f;
+        o0.field_4 = 1.0f;
+        o0.field_8 = 1.0f;
+        sub_0047db10(i2, (Class_0040cdd0*)0x3d4ccccd, (Class_0042c240*)0x3f800000, (Class_004373f0*)0x3f800000, &o0);
+        i2 = (Class_004373f0*)((int)i2 + 1);
+    } while ((int)i2 <= 137);
+    *(float *)&this->field_18 = 0.0f;
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 56))->sub_0047db10((Class_004373f0*)1, (Class_0040cdd0*)0x3dcccccd, 0, (Class_004373f0*)0x3f800000, &o0);
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 56))->sub_0047db10((Class_004373f0*)1, (Class_0040cdd0*)0x3f400000, (Class_0042c240*)0x3f800000, (Class_004373f0*)0x3f800000, &o0);
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 56))->sub_0047db10((Class_004373f0*)1, (Class_0040cdd0*)0x3dcccccd, 0, (Class_004373f0*)0x40000000, &o0);
+    this->field_50 = this->field_50 & -2 | 8;
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 84))->sub_0047db10((Class_004373f0*)14, (Class_0040cdd0*)0x3f000000, 0, (Class_004373f0*)0x3f800000, &o0);
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 84))->sub_0047db10((Class_004373f0*)14, (Class_0040cdd0*)0x3f800000, (Class_0042c240*)0x3f400000, (Class_004373f0*)0x3f800000, &o0);
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 84))->sub_0047db10((Class_004373f0*)14, (Class_0040cdd0*)0x3f000000, 0, (Class_004373f0*)0x40800000, &o0);
+    this->field_6c = this->field_6c & -2 | 8;
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 112))->sub_0047db10((Class_004373f0*)15, (Class_0040cdd0*)0x3f800000, (Class_0042c240*)0x3f800000, (Class_004373f0*)0x3f800000, &o0);
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 112))->sub_0047db10((Class_004373f0*)15, (Class_0040cdd0*)0x3e800000, (Class_0042c240*)0x3f800000, (Class_004373f0*)0x3f800000, &o0);
+    o0.field_0 = 1.0f;
+    o0.field_4 = 1.0f;
+    o0.field_8 = 1.0f;
+    ((Class_0040cdd0*)((int)this + 112))->sub_0047db10((Class_004373f0*)15, (Class_0040cdd0*)0x3dcccccd, 0, (Class_004373f0*)0x3f800000, &o0);
+}
