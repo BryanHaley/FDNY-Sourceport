@@ -1,0 +1,86 @@
+# The game's own files. Never commit these: bring your own copy.
+/distro/
+
+# Game files, in case any end up outside distro/
+FDNYFirefighter.exe
+Genesis.dll
+D3DDrv.dll
+fmod.dll
+texture.dat
+*.act
+*.bsp
+*.vfs
+
+# Compiler and linker output
+[Dd]ebug/
+[Rr]elease/
+[Rr]elWithDebInfo/
+[Mm]inSizeRel/
+x64/
+Win32/
+/build*/
+/out/
+*.obj
+*.o
+*.pch
+*.pdb
+*.idb
+*.ilk
+*.exp
+*.lib
+*.a
+*.res
+*.map
+*.exe
+*.dll
+*.sbr
+*.bsc
+*.tlog
+*.log
+
+# Visual Studio 6 and .NET 2002 (.dsp, .dsw, .vcproj and .sln are kept)
+*.ncb
+*.opt
+*.plg
+*.aps
+*.suo
+*.clw
+
+# Newer Visual Studio
+.vs/
+*.user
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.VC.opendb
+ipch/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+compile_commands.json
+
+# Editors and tools
+.vscode/
+.idea/
+.cache/
+.claude/
+*.swp
+*~
+
+# Debugging and recordings
+*.dmp
+*.mdmp
+*.fdnytas
+
+# Archives
+*.zip
+*.7z
+*.rar
+
+# Windows and macOS
+Thumbs.db
+desktop.ini
+.DS_Store

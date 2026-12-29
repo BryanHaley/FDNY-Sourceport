@@ -1,0 +1,3 @@
+[submodule "genesis3d"]
+	path = genesis3d
+	url = https://github.com/BryanHaley/Genesis3D.git
