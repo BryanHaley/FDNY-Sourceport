@@ -1,74 +1,38 @@
 # FDNY Sourceport
 
-The source of FDNY Firefighter: American Hero, decompiled and written by hand as C++, with the Genesis3D engine it uses.
+(Mostly matching) decompilation of F.D.N.Y. Firefighter: American Hero plus a sourceport to make it run more easily on modern PCs.
 
-- `fdny/`: the game
+- `fdny/`: the game code
 - `genesis3d/`: the engine (submodule)
-- `modern/`: what only the version for today's computers has
-- `external/`: other people's code
-- `names.csv`: the address of each function in the original exe; those of the engine are in `tests/`
+- `modern/`: sourceport-specific code
+- `external/`: submodules etc.
+- `names.csv`: the address of each function in the original exe
 - `tools/`, `tests/`: put the exe together and compare it with the original
 
 ## Playing
 
-Take the modern build's zip (see [Building](#building)) and unpack it into a folder you can write to. Start `FDNYFirefighter.exe`. The first time, it asks for your own copy of the game:
+Take the modern build's zip (see [Releases](https://github.com/BryanHaley/FDNY-Sourceport/releases)) and unpack it. Start `FDNYFirefighter.exe`. The first time, it asks for your own copy of the game. You can give it:
 
-- the CD,
+- The CD drive where you have an FDNY CD inserted,
 - an image of it (ISO, or BIN with its CUE), or
 - a folder with the files of the CD or the installed game.
 
-It unpacks the files and checks each against the disc's. Then choose how to show the game: borderless, in a window or in full screen. Alt+Enter switches while you play. Hold Shift while the game starts to see these choices again.
+It unpacks the files and checks each against the disc's. After that you may play as normal.
 
-### Display
+**F10** opens window/resolution settings while you play. They are kept in `FDNYFirefighter.ini`.
 
-F10 opens these settings while you play, and so does Display in the game's options. The launcher has them too. They show at once and are kept in `FDNYFirefighter.ini`.
+## Speedrunning
 
-- **Screen**: borderless, a window or full screen, with the resolution of the last two. The window can have any size and shape.
-- **Field of view**: 71 degrees is the original's. It counts across a 4:3 screen: a wider window shows more at the sides, and a taller one more above and below.
-- **3D resolution**: of the view alone, from 25% to 200% of the window's. The HUD stays sharp.
-- **HUD size**: down to half. Each part stays in its corner.
-- **Vsync** and **raw mouse input**.
-
-Menus and movies are 4:3 pictures, so they get black bars on two sides in other shapes. With `MenusFit=0` in the file the menus are as small as in the original.
-
-None of this changes what happens in the game: recorded runs play the same with any settings.
-
-### Speedrunning options
-
-The launcher has the two rules that FDNY's speedrunners play with. Both are off at first, and are kept in `FDNYFirefighter.ini`.
-
-- **Survivors always in the same places**: each mission has its survivors in the places that the runners agreed on, instead of random ones.
-- **Skip the hose missions**: the four missions with the fire engine are left out. A saved career goes on at the same mission with or without them.
-
-A recording keeps the rules it was made with. It plays the same whatever is chosen here.
-
-It needs Windows 10 or later and a graphics card with OpenGL 3.3. Nothing has to be installed.
-
-### Tool-assisted runs
-
-The modern build records and plays `.fdnytas` files, the format of fdny_tas. The same file gives the same run here and in the original with fdny_tas.
+The modern build records and plays `.fdnytas` files.
 
 - F11 starts the game again and records everything you do. F11 again stops. A red dot and the number of frames are in the upper right corner while it records.
-- F12 opens the menu of recordings. Choose one of yours or another file, and it plays. Export saves one as a zip, with all that another copy of the game needs to play it, Import adds such a zip, and Delete asks first. While it does, the menu is a bar to pause, go one frame ahead, change the speed, restart or stop. The keys for all this can be changed there too.
-- F9 plays `tas/run.fdnytas`, or the last recording if there is no such file. A file dropped on `FDNYFirefighter.exe` is played too.
-- F5 pauses, F6 goes one frame ahead, F7 goes on. F8 is as fast as possible while you hold it. F1, F2 and F3 switch between normal speed and 2, 5 and 10 times as fast.
+- F12 opens the menu of recordings. Choose one and it plays. Export saves one as a zip, with all that another copy of the game needs to play it, Import adds such a zip, and Delete removes a saved run.
 
 Each recording has a folder in `tas/recordings`, named after the time and a random number, such as `20261003_134526_DEADBEEF`. The script, the state of the game after each frame, the saved games it starts with and the settings are in it: all that another copy of the game needs to play it. It is written while you play, so nothing is lost if the game is closed.
 
-`fdnytas.ini` has more settings. Your saved games aren't touched: a run has its own.
+## Improvements
 
-### What differs from the original
-
-The modern build plays as the original does: the replay below gives the same result in every frame. These things differ:
-
-- It uses [SDL 3](https://libsdl.org) for its window, mouse, keyboard and time, and draws with OpenGL 3.3 instead of Direct3D. The launcher and the game share one window.
-- The picture can have any size and shape, with the settings [above](#display). The settings of the screen replace the video driver and resolution in the options.
-- [OpenAL Soft](https://openal-soft.org) plays the sound instead of FMOD, as loud and from the same side as FMOD did. FMOD mixed at 22,050 Hz with a simple conversion, which made high tones harsher or duller. Here they are clean.
-- It can run in a window, and leaves the mouse and keyboard alone while you use another program.
-- The disc's three movies are converted to Ogg Theora, and TheoraPlay plays them in the game's window. Any key skips them. Neither the repository nor the zip has the movies: `modern/movies` has patches that turn your disc's movies into the converted ones when the game's files are copied. Without the disc's movies they are of no use. `tools/movie_patch.py` makes them.
-- Memory that the original read without setting it is zero. So a few things that were left to chance are now always the same.
-- Three faults of the engine are gone: it hung when a light was black, and drew wrong shadows and blended light maps in cases that this game's levels don't have.
-- The picture has 8 bits per colour, where the original's had 5. Fewer than 1% of the pixels are off by more than 8 of 255.
+The sourceport plays the same as the original does; it offers only quality of life improvements; namely it uses SDL3 for its window, mouse, keyboard and time, and draws with OpenGL 3.3 instead of an ancient version of Direct3D. The launcher and the game share one window and the window can be fullscreen, borderless, or windowed in a wide variety of resolutions and aspect ratios. Alt-tabbing also works.
 
 ## Match with the original
 
@@ -89,7 +53,7 @@ The engine's source started as a later version than the game's. It has been brou
 
 ## Building
 
-The same source builds three ways:
+The source builds three ways:
 
 | | How | Result |
 |---|---|---|
@@ -148,10 +112,10 @@ The replays need fdny_tas 0.5.0 or later.
 
 To play the plain build with fdny_tas, run `cmake --build --preset package-tas`. It makes `build/default/fdny_tas with plain game.zip` from the plain build and the release of fdny_tas that the submodule `external/fdny_tas` is at. `Start plain game.bat` in it tells fdny_tas where the functions are.
 
-### Releases
-
-Pushing a version tag, such as `v0.1.0`, makes a GitHub release with the modern build. A tag such as `v0.1.0-beta` makes a pre-release. The workflow `Release` can also be started by hand; then the zip is at the end of the run's page.
-
 ## Credits
 
-Many names come from RichardFranksComputer's work on the game.
+The name F.D.N.Y. Firefighter: American Hero and its game assets (not shared here) are credited to its respective owners.
+
+Our rebuilt code is licensed under MIT. Various third party libraries have other licenses that can be found under `external/`.
+
+Special thanks to Richard Franks who did a lot of the initial RE work on FDNY which helped kickstart this project.
