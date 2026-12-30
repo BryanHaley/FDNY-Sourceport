@@ -28,7 +28,7 @@ static std::string message;             // what came of the last button
 static Recording subject;               // of the question or dialog that is open
 
 // What the player chose in a dialog, and what for
-enum class Wish { None, Play, Export, Import };
+enum class Wish { None, Play, Export, Import, Record, StopRecording };
 static std::mutex answerGuard;
 static std::string answer;
 static Wish answered;
@@ -114,7 +114,23 @@ static void TakeAnswer()
         if (message.empty())
             message = "Added " + name;
         FindRecordings(name);
+    } else if (wish == Wish::Record) {
+        tas::StartRecording();
+    } else if (wish == Wish::StopRecording) {
+        std::string name = fs::path(tas::GetSessionFile()).stem().string();
+        gameClock.GetTimer()->Resume();
+        tas::StopRecording();
+        gameClock.GetTimer()->Pause();
+        message = "Saved " + name;
+        FindRecordings(name);
     }
+}
+
+// Does it after the picture, like what a dialog was for
+static void WishFor(Wish wish)
+{
+    std::lock_guard<std::mutex> lock(answerGuard);
+    answered = wish;
 }
 
 static void DrawQuestion()
@@ -182,11 +198,15 @@ static void DrawRecordings()
         ImGui::OpenPopup("Delete recording");
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
     DrawQuestion();
-    ImVec2 button((ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3, 36 * scale);
+    ImVec2 button((ImGui::GetContentRegionAvail().x - 3 * ImGui::GetStyle().ItemSpacing.x) / 4, 36 * scale);
     ImGui::BeginDisabled(chosen < 0);
     if (ImGui::Button("Play", button))
         Play(recordings[chosen].path);
     ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Record", button))
+        WishFor(Wish::Record);
+    ImGui::SetItemTooltip("Start the game again, and record what you play. %s does this too.", tas::GetKeyName(tas::settings.recordKey).c_str());
     ImGui::SameLine();
     if (ImGui::Button("Another file...", button))
         AskForFile(Wish::Play);
@@ -194,7 +214,7 @@ static void DrawRecordings()
     if (ImGui::Button("Import zip...", button))
         AskForFile(Wish::Import);
     ImGui::SetItemTooltip("Add a recording that was exported, here or on another computer");
-    ImGui::TextDisabled("%s", message.empty() ? "To play a recording, the game starts again." : message.c_str());
+    ImGui::TextDisabled("%s", message.empty() ? "The game starts again to play a recording, or to make one." : message.c_str());
 }
 
 static void DrawKeys()
@@ -262,6 +282,20 @@ static void DrawPlayer()
     }
 }
 
+// Recordings are left alone while one is made
+static void DrawRecorder()
+{
+    float scale = panel->scale;
+    ImGui::TextWrapped("Stop recording to play, export, import or delete recordings. What you recorded so far is saved.");
+    ImGui::TextDisabled("%u frames", tas::GetFrame());
+    ImVec2 button((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2, 36 * scale);
+    if (ImGui::Button("Stop recording", button))
+        WishFor(Wish::StopRecording);
+    ImGui::SameLine();
+    if (ImGui::Button("Keep recording", button))
+        tas::menu::Toggle();
+}
+
 static bool IsAsking()
 {
     return ImGui::IsPopupOpen(NULL, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
@@ -270,6 +304,14 @@ static bool IsAsking()
 static void Draw()
 {
     bool plays = tas::GetMode() == tas::Mode::Playing;
+    if (tas::GetMode() == tas::Mode::Recording) {
+        panel->SetSize(560, 190, false);
+        panel->Begin("Recording");
+        DrawRecorder();
+        asksNow = false;
+        panel->End();
+        return;
+    }
     if (!plays)
         panel->SetSize(760, 640, false);
     else
@@ -366,6 +408,9 @@ static void RunAlone()
             else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && !asksNow
                 && (event.key.key == SDLK_ESCAPE || devices::GetKey(event) == tas::settings.menuKey))
                 wantsOpen = false;
+            else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && !asksNow
+                && devices::GetKey(event) == tas::settings.recordKey)
+                WishFor(tas::GetMode() == tas::Mode::Recording ? Wish::StopRecording : Wish::Record);
         }
         TakeAnswer();
         // The frames of a recording all count, so there the picture stays

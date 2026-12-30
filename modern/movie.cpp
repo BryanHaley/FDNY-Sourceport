@@ -139,7 +139,10 @@ static void HandleEvents()
         if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
             mainWindow->active = false;
             isPlaying = false;
+        } else if (event.type == SDL_EVENT_KEY_UP) {
+            tas::FilterKey(tas::Key::Up, devices::GetKey(event), false);
         } else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && !(event.key.mod & SDL_KMOD_ALT)) {
+            tas::FilterKey(tas::Key::Down, devices::GetKey(event), false); // such as the one that starts a recording
             isPlaying = false;
         }
     }

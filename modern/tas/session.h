@@ -74,6 +74,8 @@ void StepOnce();
 int GetSpeed(); // times normal, or 0 for as fast as it goes
 void SetSpeed(int times);
 void StopPlaying();
+void StartRecording(); // starts the game again
+void StopRecording();
 std::string GetSessionFile(); // what plays or is recorded
 void ReleaseKeys(); // after something else had the keyboard
 bool WillStart(); // whether a session begins with the next step

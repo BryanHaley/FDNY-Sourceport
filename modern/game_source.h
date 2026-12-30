@@ -16,6 +16,8 @@ struct GameFile {
 // Every file of the game that isn't built from source here, as it is on the disc
 extern const GameFile gameFiles[];
 extern const int gameFileCount;
+extern const GameFile smallEditionFiles[];
+extern const int smallEditionFileCount;
 
 // Bytes that can be read at any place
 class Stream {
@@ -39,7 +41,7 @@ const GameFile* FindMissingFile(const std::filesystem::path& folder);
 
 struct CopyResult {
     std::string problem; // empty when all files are there
-    int different = 0;   // files that aren't as on the disc
+    int different = 0;   // files that aren't as in any edition we know
     int noMovies = 0;    // movies that couldn't be made
 };
 

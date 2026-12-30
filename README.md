@@ -26,7 +26,7 @@ It unpacks the files and checks each against the disc's. After that you may play
 The modern build records and plays `.fdnytas` files.
 
 - F11 starts the game again and records everything you do. F11 again stops. A red dot and the number of frames are in the upper right corner while it records.
-- F12 opens the menu of recordings. Choose one and it plays. Export saves one as a zip, with all that another copy of the game needs to play it, Import adds such a zip, and Delete removes a saved run.
+- F12 opens the menu of recordings. Choose one and it plays. Export saves one as a zip, with all that another copy of the game needs to play it, Import adds such a zip, and Delete removes a saved run. Record starts a new one, like F11. While one is recorded, the menu only asks whether to stop.
 
 Each recording has a folder in `tas/recordings`, named after the time and a random number, such as `20261003_134526_DEADBEEF`. The script, the state of the game after each frame, the saved games it starts with and the settings are in it: all that another copy of the game needs to play it. It is written while you play, so nothing is lost if the game is closed.
 

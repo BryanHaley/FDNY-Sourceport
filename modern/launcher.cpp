@@ -197,7 +197,7 @@ void Launcher::DrawSpeedrunOptions()
 void Launcher::DrawOptions()
 {
     if (int different = job.Result().different) {
-        ImGui::TextWrapped("%d files aren't the same as on the original disc. The game should still work.", different);
+        ImGui::TextWrapped("%d %s the same as on the original disc. The game should still work.", different, different == 1 ? "file isn't" : "files aren't");
         ImGui::Dummy(ImVec2(0, 6 * scale));
     }
     if (int count = job.Result().noMovies) {

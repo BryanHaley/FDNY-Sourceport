@@ -280,6 +280,23 @@ static bool GetMovie(GameSource& source, const fs::path& folder, const MoviePatc
     return source.Read(movie.movie, data) && GetMd5(data.data(), data.size()) == movie.movie.md5;
 }
 
+static bool IsOfSmallEdition(const char* path, const Bytes& data)
+{
+    std::string md5 = GetMd5(data.data(), data.size());
+    for (int i = 0; i < smallEditionFileCount; i++) {
+        if (IsSame(smallEditionFiles[i].path, path))
+            return md5 == smallEditionFiles[i].md5;
+    }
+    return false;
+}
+
+// Whether the movie is only a black picture there. The game does without it.
+static bool IsPlaceholder(GameSource& source, const MoviePatch& movie)
+{
+    Bytes data;
+    return source.Read(movie.original, data) && IsOfSmallEdition(movie.original.path, data);
+}
+
 CopyResult CopyGame(GameSource& source, const fs::path& folder, const std::function<bool(float)>& progress)
 {
     CopyResult result;
@@ -298,7 +315,7 @@ CopyResult CopyGame(GameSource& source, const fs::path& folder, const std::funct
             continue;
         Bytes data;
         if (!GetMovie(source, folder, movie, data))
-            result.noMovies++;
+            result.noMovies += !IsPlaceholder(source, movie);
         else if (!WriteWhole(path, data))
             return result.problem = GetWriteProblem(folder, data.size()), result;
     }
@@ -317,7 +334,7 @@ CopyResult CopyGame(GameSource& source, const fs::path& folder, const std::funct
                 continue;
             return result.problem = std::string(file.path) + " can't be read.", result;
         }
-        if (!settings && GetMd5(data.data(), data.size()) != file.md5)
+        if (!settings && GetMd5(data.data(), data.size()) != file.md5 && !IsOfSmallEdition(file.path, data))
             result.different++;
         if (!WriteWhole(path, data))
             return result.problem = GetWriteProblem(folder, data.size()), result;

@@ -113,6 +113,9 @@ int devices::GetKey(const SDL_Event& event)
         if (key.scancode == event.key.scancode)
             return key.key;
     }
+    // A program or keyboard that changes keys may only get the key right
+    if (code >= SDLK_F1 && code <= SDLK_F12)
+        return code - SDLK_F1 + VK_F1;
     return 0;
 }
 

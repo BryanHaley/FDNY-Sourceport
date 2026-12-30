@@ -586,9 +586,9 @@ static bool OnHotkey(int key, bool down)
     }
     if (key == keys.recordKey) {
         if (pressed && mode == Mode::Recording)
-            EndSession("The recording is saved");
+            tas::StopRecording();
         else if (pressed)
-            tas::Restart(Mode::Recording, GetNewRecording());
+            tas::StartRecording();
         return true;
     }
     if (key == keys.menuKey) {
@@ -683,6 +683,18 @@ void tas::StopPlaying()
 {
     if (mode == Mode::Playing)
         EndSession("Stopped");
+}
+
+void tas::StartRecording()
+{
+    SetSpeed(1); // a script may have played faster
+    Restart(Mode::Recording, GetNewRecording());
+}
+
+void tas::StopRecording()
+{
+    if (mode == Mode::Recording)
+        EndSession("The recording is saved");
 }
 
 std::string tas::GetStatus()
