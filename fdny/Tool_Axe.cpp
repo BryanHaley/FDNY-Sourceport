@@ -163,7 +163,7 @@ void AxeSwing::AdvanceSwing(float speed)
     Vec3 turn(25.0f, -100.0f, 0.0f);
     Vec3 shift(12.5f, -7.5f, 10.0f);
     double angle = swingTime * 3.0f * (PI * 1.5);
-    float part = (float)sin(angle);
+    float part = (float)ExactSin(angle);
     if (angle > PI * 3.0)
         part = 0.0f;
     else if (angle > PI * 2.0)

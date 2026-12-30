@@ -44,4 +44,7 @@ void DrawQuad(const GE_TLVertex* corners, geBitmap* picture, unsigned int flags,
 void FillMenuRect(Rect& area);
 // For the engine's own texts, at the upper left
 void PlaceTexts();
+// The window's width, and how much larger it is than the original's screen
+int GetWidth();
+float GetScale();
 }

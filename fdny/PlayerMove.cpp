@@ -54,9 +54,19 @@ void PlayerRescueEnt::Move(bool walking, bool controls, float aimPart, Vec3 aim,
 
     // Where the view is and what it looks at can also be given from outside
     view.position += place * (1.0f - placePart);
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
+    // Rounded only where the original did
+    Vec3 given = aim * (1.0f - aimPart);
+    float x = geFloat_Rounded((Exact)direction.X + given.X - view.position.X);
+    Exact y = (Exact)direction.Y + given.Y - view.position.Y;
+    Exact z = (Exact)geFloat_Rounded((Exact)direction.Z + given.Z) - view.position.Z;
+    double scale = 1.0 / sqrt(SUM3((Exact)x * x, y * y, z * z));
+    direction.Set(scale * x, scale * y, scale * z);
+#else
     direction += aim * (1.0f - aimPart);
     direction -= view.position;
     direction.MakeUnit();
+#endif
     view.SetAxisY(0.0f, 1.0f, 0.0f);
     view.SetAxisZ(direction);
     view.TurnX(pitch);

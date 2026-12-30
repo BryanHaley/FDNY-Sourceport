@@ -2,8 +2,10 @@
 #include "Fire.h"
 #include "HoseRope.h"
 
+#pragma float_control(precise, on, push) // calculates in the order it is written, as the original did
+
 // The curve that leaves p0 with the speed v0 and arrives at p1 with v1
-__forceinline float Hermite(float p0, float p1, float v0, float v1, float t, float t2, float t3)
+inline double Hermite(const Exact& p0, const Exact& p1, const Exact& v0, const Exact& v1, double t, double t2, double t3)
 {
     return (2.0f * p0 - 2.0f * p1 + v1 + v0) * t3 + (3.0f * p1 - 3.0f * p0 - 2.0f * v0 - v1) * t2
         + (0.0f * p0 + 0.0f * p1 + 0.0f * v1 + v0) * t + (0.0f * v0 + 0.0f * p1 + 0.0f * v1 + p0);
@@ -92,12 +94,12 @@ void Path::Finalize()
                 after = &keys[i + 2];
         }
         geVec3d leave, arrive;
-        leave.X = (to->position.X - before->position.X) * 0.5;
-        leave.Y = (to->position.Y - before->position.Y) * 0.5;
-        leave.Z = (to->position.Z - before->position.Z) * 0.5;
-        arrive.X = (after->position.X - from->position.X) * 0.5;
-        arrive.Y = (after->position.Y - from->position.Y) * 0.5;
-        arrive.Z = (after->position.Z - from->position.Z) * 0.5;
+        leave.X = ((Exact)to->position.X - before->position.X) * 0.5;
+        leave.Y = ((Exact)to->position.Y - before->position.Y) * 0.5;
+        leave.Z = ((Exact)to->position.Z - before->position.Z) * 0.5;
+        arrive.X = ((Exact)after->position.X - from->position.X) * 0.5;
+        arrive.Y = ((Exact)after->position.Y - from->position.Y) * 0.5;
+        arrive.Z = ((Exact)after->position.Z - from->position.Z) * 0.5;
 
         int next = i + 1 >= keyCount ? 0 : i + 1;
         keys[next].distance = keys[i].distance;
@@ -105,18 +107,22 @@ void Path::Finalize()
             int sample = i * steps + j;
             if (sample >= sampleCount)
                 break;
-            double t = (float)j / steps;
-            float t2 = t * t;
-            float t3 = t2 * t;
+            double t = (double)j / steps;
+            double t2 = t * t;
+            double t3 = t2 * t;
             int last = sample - 1;
             if (last < 0)
                 last = 0;
             PathSample* at = &samples[sample];
             at->position.X = Hermite(from->position.X, to->position.X, leave.X, arrive.X, t, t2, t3);
             at->position.Y = Hermite(from->position.Y, to->position.Y, leave.Y, arrive.Y, t, t2, t3);
-            at->position.Z = Hermite(from->position.Z, to->position.Z, leave.Z, arrive.Z, t, t2, t3);
+            double z = Hermite(from->position.Z, to->position.Z, leave.Z, arrive.Z, t, t2, t3);
+            at->position.Z = z;
             PathSample* previous = &samples[last];
-            float distance = at->DistanceTo(*previous);
+            double dz = z - previous->position.Z; // this one isn't rounded to a float before
+            double dy = (double)at->position.Y - previous->position.Y;
+            double dx = (double)at->position.X - previous->position.X;
+            double distance = sqrt((dx * dx + dy * dy) + dz * dz);
             at->distance = previous->distance + distance;
             keys[next].distance += distance;
         }
@@ -133,12 +139,13 @@ void Path::Finalize()
     keys[0].distance = 0.0f;
     ready = true;
 }
+#pragma float_control(pop)
 
 bool Path::SamplePos(float time, float* x, float* y, float* z)
 {
     if (!ready || time >= 1.0 || time < 0.0f)
         return false;
-    float distance = time * length;
+    Exact distance = (Exact)time * length;
     int low = 0;
     int high = sampleCount;
     while (high > low + 1) {
@@ -152,8 +159,8 @@ bool Path::SamplePos(float time, float* x, float* y, float* z)
     }
     PathSample* from = &samples[low];
     PathSample* to = &samples[low + 1];
-    float gap = to->distance - from->distance;
-    float part;
+    Exact gap = (Exact)to->distance - from->distance;
+    Exact part;
     if (gap < 0.00001)
         part = 0.0f;
     else
@@ -168,16 +175,16 @@ bool Path::EvalAt(float time, float* x, float* y, float* z, float* lookX, float*
 {
     if (!SamplePos(time, x, y, z))
         return false;
-    float distance = time * length;
+    float distance = geFloat_Rounded(time * length);
     for (int i = 0; i < keyCount; i++) {
         float end = i + 1 >= keyCount ? length : keys[i + 1].distance;
         if (!(distance < keys[i].distance) && !(distance > end)) {
             PathKey* from = &keys[i];
-            float place = (distance - from->distance) / (end - from->distance) + i;
+            Exact place = ((Exact)distance - from->distance) / ((Exact)end - from->distance) + i;
             PathKey* to = &keys[0];
             if (i + 1 < keyCount)
                 to = &keys[i + 1];
-            float part = place - i;
+            Exact part = place - i;
             *lookX = (to->lookX - from->lookX) * part + from->lookX;
             *lookY = (to->lookY - from->lookY) * part + from->lookY;
             *lookZ = (to->lookZ - from->lookZ) * part + from->lookZ;

@@ -8,6 +8,12 @@ struct DisplaySettings {
     bool menusFit = true;      // else they are as small as the original's
 };
 
+// The rules of speedruns
+struct SpeedrunSettings {
+    bool fixedVictims = false;    // each victim is always at the same place
+    bool withoutEngine = false;   // leaves out the missions with the fire engine
+};
+
 struct Settings {
     enum Screen { Borderless, Windowed, FullScreen };
 
@@ -17,6 +23,7 @@ struct Settings {
     bool vsync = false;
     DisplaySettings display;
     bool rawMouse = true; // without the acceleration of the desktop's pointer
+    SpeedrunSettings speedrun;
 
     // Whether there were any
     bool Load();

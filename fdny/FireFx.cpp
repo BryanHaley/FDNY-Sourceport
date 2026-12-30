@@ -66,10 +66,10 @@ float FireFx::GetHeatAt(const Vec3& position, float radius)
     radius += reach;
     Vec3 way(position - this->position);
     way.Y *= 2.0f;
-    float distance = way.LengthSquared();
-    if (distance > radius * radius)
+    Exact distance = SUM3((Exact)way.X * way.X, (Exact)way.Y * way.Y, (Exact)way.Z * way.Z);
+    if (distance > (Exact)radius * radius)
         return 0.0f;
-    return parts[0]->fixedAlpha / radius * (radius - sqrt(distance));
+    return (Exact)parts[0]->fixedAlpha / radius * (radius - ExactSqrt(distance));
 }
 
 #define PLACE_CORNER(PART, CORNER, PLACE)        \
@@ -175,7 +175,7 @@ void FireFx::UpdateSize()
     if (!to) {
         now = from->size;
     } else {
-        float part = (float)(gameClock.time - from->time) / (to->time - from->time);
+        float part = geFloat_Rounded((float)(gameClock.time - from->time) / (to->time - from->time));
         if (part > 1.0f)
             part = 1.0f;
         else if (part < 0.0f)

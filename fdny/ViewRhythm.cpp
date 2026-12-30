@@ -9,8 +9,8 @@ void ViewRhythm::ApplyLandingImpact(Vec3& offset)
 {
     if (!landing)
         return;
-    landingAngle += gameClock.delta / landingLength;
-    float drop = sin(landingAngle) * landingSize;
+    landingAngle = geFloat_Rounded(landingAngle + gameClock.delta / landingLength);
+    float drop = ExactSin(landingAngle) * landingSize;
     if (drop < 0.0f)
         drop *= 0.25;
     if (landingAngle >= 2 * PI) {
@@ -35,6 +35,7 @@ bool ViewRhythm::StepAngleTowardCardinal(float& angle, float step, int wave)
             angle -= 2 * PI;
         while (angle < -2 * PI)
             angle += 2 * PI;
+        angle = geFloat_Rounded(angle);
         if (fabs(angle - 3 * PI / 2) > 0.0001 && fabs(angle - PI / 2) > 0.0001) {
             if (angle < PI / 2) {
                 angle += step;
@@ -60,6 +61,7 @@ bool ViewRhythm::StepAngleTowardCardinal(float& angle, float step, int wave)
             angle -= 2 * PI;
         while (angle < -2 * PI)
             angle += 2 * PI;
+        angle = geFloat_Rounded(angle);
         if (fabs(angle - PI) > 0.0001 && fabs(angle) > 0.0001) {
             if (angle < PI / 2) {
                 angle -= step;
@@ -104,18 +106,18 @@ void ViewRhythm::UpdateSwayOffset(Vec3& offset, int kind)
     }
     switch (channels[this->kind].waveX) {
     case WAVE_COS:
-        offset.X = (float)cos(angle.X) * channels[this->kind].size.X;
+        offset.X = (Exact)ExactCos(angle.X) * channels[this->kind].size.X;
         break;
     case WAVE_SIN:
-        offset.X = (float)sin(angle.X) * channels[this->kind].size.X;
+        offset.X = (Exact)ExactSin(angle.X) * channels[this->kind].size.X;
         break;
     }
     switch (channels[this->kind].waveY) {
     case WAVE_COS:
-        offset.Y = (float)cos(angle.Y) * channels[this->kind].size.Y;
+        offset.Y = (Exact)ExactCos(angle.Y) * channels[this->kind].size.Y;
         break;
     case WAVE_SIN:
-        offset.Y = (float)sin(angle.Y) * channels[this->kind].size.Y;
+        offset.Y = (Exact)ExactSin(angle.Y) * channels[this->kind].size.Y;
         break;
     }
     if (offset.X < 0.0f)

@@ -1,6 +1,7 @@
 #include "platform.h"
 #include "game_window.h"
 #include "input.h"
+#include "tas/tas.h"
 #include <SDL3/SDL.h>
 
 void ShowError(const char* text, const char* title)
@@ -10,7 +11,8 @@ void ShowError(const char* text, const char* title)
 
 short GetAsyncKeyState(int key)
 {
-    return devices::IsDown(key) ? (short)0x8000 : 0;
+    // The game asks this when a key is typed. A recorded run can't say it, so there none are held.
+    return !tas::IsActive() && devices::IsDown(key) ? (short)0x8000 : 0;
 }
 
 BOOL QueryPerformanceCounter(LARGE_INTEGER* count)

@@ -10,7 +10,7 @@
 // How many fires with a name are near the player
 static int nearFires;
 
-#define WEAK 0.8f
+static const float WEAK = 0.8f;
 
 void FireRescueEnt::InitFromSpawn(EntityCreateStruct* spawn)
 {
@@ -18,14 +18,16 @@ void FireRescueEnt::InitFromSpawn(EntityCreateStruct* spawn)
     spawn->ValidateUserData((void*&)this->spawn, sizeof(FireSpawn));
 }
 
-float GetFraction(float value, float from, float to)
+#pragma float_control(precise, on, push) // divides as written, as the original did
+Exact GetFraction(float value, float from, float to)
 {
     if (IsZero(to - from) || to < from || value < from)
         return 0.0f;
     if (value > to)
         return 1.0f;
-    return (value - from) / (to - from);
+    return ((Exact)value - from) / (to - from);
 }
+#pragma float_control(pop)
 
 bool FireRescueEnt::SetSize(int width, int height, int depth, float seconds)
 {
@@ -47,6 +49,7 @@ void FireRescueEnt_Class::OnSpawned(void* spawn)
 }
 
 // Lets a large fire set fire to the floor around it from time to time
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void FireRescueEnt::Spread()
 {
     if (name.Length() == 0)
@@ -60,15 +63,16 @@ void FireRescueEnt::Spread()
     float inner = min(fx.GetSize().X, fx.GetSize().Z) * 0.5;
     float outer = inner * 2.0f;
     float part = RandomInRange(0.0f, 1.0f) * strength;
+    float distance = (outer - inner) * part + inner;
     float angle = RandomInRange(0.0f, 6.2831855f);
     Vec3 position(fx.GetTransform().position);
     Vec3 hit, normal;
     Vec3 down(0.0f, -200.0f, 0.0f);
-    float distance = (outer - inner) * part + inner;
     Vec3 boxMax(1.0f, 1.0f, 1.0f);
     Vec3 boxMin(-1.0f, -1.0f, -1.0f);
-    double z = sin(angle);
-    position.X += distance * cos(angle);
+    double x = ExactCos(angle);
+    position.X += distance * x;
+    double z = ExactSin(angle);
     position.Z += distance * z;
     position.Y += 20.0f;
     if (!game->GetRender()->TraceToFloor(position, boxMin, boxMax, down, hit, normal))
@@ -78,10 +82,17 @@ void FireRescueEnt::Spread()
 
     // The farther away, the smaller
     float rest = 1.0f - part;
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
+    double exact = (rest * 90.0f + 10.0f) * RandomInRange(0.9f, 1.1f); // one use had more digits than the others
+    float depth = exact;
+    float width = (rest * (exact * 0.25) + depth * part) * RandomInRange(0.9f, 1.1f);
+#else
     float depth = (rest * 90.0f + 10.0f) * RandomInRange(0.9f, 1.1f);
-    float width = (rest * (depth * 0.25) + depth * part) * RandomInRange(0.9f, 1.1f);
+    float width = rest * (depth * 0.25) + depth * part;
+    width *= RandomInRange(0.9f, 1.1f);
+#endif
     float height = (part * 30.0f + 10.0f) * RandomInRange(0.8f, 1.2f);
-    Vec3 direction(cos(angle), 0.0f, z);
+    Vec3 direction(x, 0.0f, z);
 
     EntClassRegistrar* type = game->GetClasses()->Find(ClassKey("RCS_FireRescue", 100));
     FireSpawn* fire = (FireSpawn*)type->NewSpawnData();
@@ -113,13 +124,18 @@ void FireRescueEnt::Spread()
     sizes[fire->sizeCount]->Z = depth * 0.25;
     *times[fire->sizeCount] = *times[fire->sizeCount - 1] + RandomInRange(1000.0f, 6000.0f);
     // The next one comes sooner when few fires are near
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
+    double hurry = 12.0 / nearFires;
+#else
     float hurry = 12.0f / nearFires;
+#endif
     if (hurry < 1.0f)
         hurry = 1.0f;
     nextSpreadTime = gameClock.time + *times[fire->sizeCount] / hurry;
     fire->sizeCount++;
     SpawnFire(fire);
 }
+#pragma float_control(pop)
 
 FireRescueEnt_Class::FireRescueEnt_Class()
 {
@@ -237,12 +253,13 @@ void FireRescueEnt::SnapToFloor()
     fx.GetTransform() = floor;
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void FireRescueEnt::Douse(Vec3 position, float amount, bool mayGoOut)
 {
     if (state == FIRE_OUT)
         return;
-    float power = 1.0f - amount;
-    strength -= (1.0f - power * power) * (gameClock.delta / spawn->douseTime);
+    Exact power = 1.0f - (Exact)amount;
+    strength -= (1.0f - power * power) * ((Exact)gameClock.delta / spawn->douseTime);
     if (strength < 0.0f)
         strength = 0.0f;
     if (mayGoOut && strength < 0.1) {
@@ -254,6 +271,7 @@ void FireRescueEnt::Douse(Vec3 position, float amount, bool mayGoOut)
     }
     doused = true;
 }
+#pragma float_control(pop)
 
 // speed is the number of seconds to get there, or if it is below 0 the speed
 bool FireRescueEnt::MoveTo(String pathPoint, float speed, float burnTime, float fadeTime)
@@ -369,6 +387,7 @@ void FireRescueEnt::PostSpawn()
 }
 
 // Goes on to the path point and leaves burning ground behind
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void FireRescueEnt::MoveOnPath()
 {
     float seconds = gameClock.delta;
@@ -478,6 +497,7 @@ void FireRescueEnt::MoveOnPath()
     if (spawn->onFloor)
         SnapToFloor();
 }
+#pragma float_control(pop)
 
 void FireRescueEnt::OnMessage(int message, void* data)
 {
@@ -510,6 +530,7 @@ bool FireRescueEnt::HandleVerb(ScriptCommand& command)
     return false;
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void FireRescueEnt::OnQueueEmpty()
 {
     if (state == FIRE_OUT)
@@ -550,7 +571,7 @@ void FireRescueEnt::OnQueueEmpty()
     else
         fx.sizeScale.Set(1.0f, 1.0f, 1.0f);
     if (!doused) {
-        float seconds = gameClock.delta;
+        Exact seconds = gameClock.delta;
         if (state != FIRE_MOVING)
             seconds *= 4.0f;
         strength += seconds * 0.1;
@@ -564,6 +585,7 @@ void FireRescueEnt::OnQueueEmpty()
     doused = false;
     heatCount = 0;
 }
+#pragma float_control(pop)
 
 FireRescueEnt::~FireRescueEnt()
 {

@@ -525,7 +525,7 @@ address,name,match,code,references
 004296a0,GameSession::SetMusicVolume,100,c99362d2a44d,7cee6299cca4
 004297e0,GameSession::RegisterEntityClasses,100,4f26fa7170a4,bb91378ebed4
 00429b90,RenderWorld,100,fb7e5b57de89,249c3d474755
-00429ba0,GameSession::SetSfxVolume,96.7,1048d177bd25,9f7fab5f1a2c
+00429ba0,GameSession::SetSfxVolume,96.7,8418ff64d6e2,321eb3b839f1
 00429c00,RefListTable::Find,100,cdb2f824c144,4b01846010ad
 00429cf0,String::CopyTo,100,7af4ea20afbc,ac79db065152
 00429d20,sub_00429d20,100,bd1187a72869,2909bdeda1a1
@@ -882,7 +882,7 @@ address,name,match,code,references
 00441e50,MiscEmitterEnt::SetStrength,100,885a127ea57a,97d170e1550e
 00441eb0,MiscEmitterEnt_Class::MiscEmitterEnt_Class,100,7ae80e5e662a,309f0d96ca6e
 00441f10,MiscEmitterEnt::Tick,100,ab2a995d4094,2742430645a8
-00441fc0,MiscEmitterEnt::Place,99.2,7aeddce07fa1,db50e5dae728
+00441fc0,MiscEmitterEnt::Place,100,bb6868f0aed7,3ab9d5353dd0
 00442090,MiscEmitterEnt::SetSize,100,bc95762674ed,c1c3e6e5e387
 004420b0,MiscEmitterEnt::SetRotation,100,2c06a1f18373,2e90aa560b57
 004420d0,MiscEmitterEnt::SetPitch,100,2527d8eb8cef,2e90aa560b57
@@ -990,7 +990,7 @@ address,name,match,code,references
 00447890,sub_00447890,100,db93cb69e679,97d170e1550e
 00447920,FireRescueEnt::SetSize,100,a4c111cb86bc,7fb86b14ee79
 004479b0,FireRescueEnt_Class::OnSpawned,100,b1da48d0d1b0,fa71c637ab83
-00447a90,FireRescueEnt::Spread,67,2348d960f4cf,edb46b983fb1
+00447a90,FireRescueEnt::Spread,63.6,24940acf3d50,46fc37b2d4f2
 00448070,FireRescueEnt_Class::FireRescueEnt_Class,100,176a4ee63747,63c08d85220f
 00448110,FireRescueEnt_Class::OnLevelEnd,100,c9b6c3bc5212,38e87a4a5f47
 00448210,FireRescueEnt_Class::NewSpawnData,100,2820163120c4,ec9a89e3bf16
@@ -1004,7 +1004,7 @@ address,name,match,code,references
 00449340,FireRescueEnt::MoveOnPath,97.9,ce615e329e09,4bae1082a081
 00449a40,FireRescueEnt::OnMessage,100,66df30b10270,f775f4ed069c
 00449a80,FireRescueEnt::HandleVerb,100,e9f16bc5048c,41af83084e4d
-00449fe0,FireRescueEnt::OnQueueEmpty,97.3,e98d4b814a4d,d7106ebcf2ca
+00449fe0,FireRescueEnt::OnQueueEmpty,100,facd9ce520a2,70e1f769cc31
 0044a290,FireRescueEnt::~FireRescueEnt,100,ccfa8a07d585,d87b4eda8674
 0044a310,FireRescueEnt::GetBounds,100,bf8a76dfd783,97d170e1550e
 0044a320,FireRescueEnt::GetTransform,100,4a190f216d88,0f8baa0159e4
@@ -1070,7 +1070,7 @@ address,name,match,code,references
 0044d080,PlayerRescueEnt::Equip,100,0599d98c97fb,3d1d2e31691f
 0044d270,PlayerRescueEnt::Select,100,0a656677d2d2,6592a3168ac9
 0044d340,MapZone::~MapZone,100,52644f977fac,c60b19ee34ea
-0044d550,PlayerRescueEnt::PostSpawn,99.2,4f976839589e,f5cc2442b650
+0044d550,PlayerRescueEnt::PostSpawn,99.2,2f12c560c0ad,f0dede8d36fa
 0044e7e0,PlayerRescueEnt::BuildStatusText,100,98d6c66bae83,d33f05662a0d
 0044e990,PlayerRescueEnt::DoJump,100,23cd2cdf4f5b,d35a9666445a
 0044ea90,PlayerRescueEnt::DoFootstep,91,835d192e962b,00b524993329
@@ -1136,7 +1136,7 @@ address,name,match,code,references
 00455de0,BonusPopup::Init,77.3,a6b66d43a6fb,fa05ab647389
 00455f10,BonusPopup::Start,100,92bcd4d02b62,f8e24ccd7e63
 00455f60,DirectionCue::Update,100,7c7ef5847a23,3ec821e53594
-00456090,DamagePanels::Update,99.7,46ab4852b8df,bee1659da69b
+00456090,DamagePanels::Update,100,555be20d0144,bc725d1441d0
 00456310,HudPanel::Hide,100,8380e9e6353f,6c90f03e3613
 00456360,WarnTimer::WarnTimer,100,2cf9a5731204,444af3f1d1be
 004563d0,DamagePanels::DamagePanels,100,5b339dfc54af,95e973050dcd
@@ -1346,7 +1346,7 @@ address,name,match,code,references
 00461820,Tool_Extinguisher::GetName,100,d328766fea8d,3aa6dc333263
 00461830,Tool_Extinguisher::Init,100,c2c1c92c1e4d,c10282525a81
 00461e30,Tool_Extinguisher::~Tool_Extinguisher,100,a9f1971f969f,65e11d5ffba2
-00461f80,Tool_Extinguisher::PostTick,87.7,49cbabd02d25,36167fe60f1a
+00461f80,Tool_Extinguisher::PostTick,90.7,3ed37c181c8a,6ab12565c4ba
 004625b0,Lerp,100,918614fa207f,75bbef6b9190
 004625d0,GogglesMarker::GogglesMarker,100,1cb1093ac499,b644acec749f
 004625f0,GogglesMarker::~GogglesMarker,100,472ea91bd079,c9428fd9c6b6
@@ -1416,7 +1416,7 @@ address,name,match,code,references
 00466d60,PlayerHose::PostSpawn,83.9,bb170fbb12d5,8fb15528e8f6
 00467330,HoseHud::~HoseHud,100,724d1cc5c13d,525fa44cc526
 004674a0,PlayerHose::FightFires,87.3,8644ee5106a7,4b0cd876ea09
-004677d0,PlayerHose::Drive,67.5,7d4dcad2d9f8,69c621a241b0
+004677d0,PlayerHose::Drive,87.8,4eb52632d3ee,f2019c0dfd66
 00467e90,PlayerHose::Tick,97.2,29c8a17783a1,8d7d4de662f8
 00467f40,PlayerHose::~PlayerHose,100,58732001ec26,77ed11df52d8
 00468050,PlayerHose::PlayerHose,100,eccd4251d720,a54d177a6f0d
@@ -1437,7 +1437,7 @@ address,name,match,code,references
 004692f0,StreamTube::Reset,100,c73156c1b6ea,97d170e1550e
 00469420,StreamTube::Init,100,cc3122256a6f,ad010c59c49b
 00469520,WaterImpactFx::Setup,100,94b444c9ab7a,cbda9b8d0dc3
-004696a0,WaterImpactFx::Draw,89.9,03b3848d5f6c,b639ca096d8b
+004696a0,WaterImpactFx::Draw,90.5,dd0a84c6d3e8,169017c82c6a
 00469f50,StreamTube::AddPoint,100,4317f8a1f904,5316521f7757
 0046a190,WaterImpactFx::~WaterImpactFx,100,a22c55c4d37f,036c32d725a0
 0046a250,StreamTube::StreamTube,100,79ee53a8540b,12e43ed03e69
@@ -1457,11 +1457,11 @@ address,name,match,code,references
 0046c480,HoseGfx::CollapseSegment,100,07bbc7e5d4aa,152f614cc806
 0046c570,HoseGfx::Collapse,100,1249f48f0b88,cd986655f002
 0046c5a0,HoseGfx::RebuildGeometry,80.8,0e4ca3c67e33,096c097ee329
-0046d1b0,HoseGfx::UpdateEx,93.2,d8f181260432,f5beb4b19ba5
+0046d1b0,HoseGfx::UpdateEx,100,44ddc33ec5f2,129753a747cd
 0046d480,HoseGfx::Update,100,330aba303bbb,001388439360
 0046d4a0,HoseTrail::~HoseTrail,100,238d6207d3f8,dc4ee3a33a4a
 0046d4c0,HoseGfx::~HoseGfx,100,110bb00c9fe0,23ef82ad8bb3
-0046d6b0,HoseGfx::Init,81.4,40c643a3fbb7,7e98b9894846
+0046d6b0,HoseGfx::Init,81.8,2c8b3343d5d8,a34dc067a4b0
 0046dc80,HoseGfx::HoseGfx,100,62c2c90683c5,891b44c67443
 0046dde0,WindowFireCurves::AddFrames,100,fd54c0ecb19c,bcd588abbd5c
 0046e070,WindowFireCurves::WindowFireCurves,100,65fec5771073,946f4d197b05
@@ -1660,7 +1660,7 @@ address,name,match,code,references
 0047f500,ParticleEmitter::Reset,100,95ac1f15a36a,954a25363d95
 0047f5a0,ParticleEmitter::RebuildQuadVerts,100,1f65c948d379,462ed730dc03
 0047f850,ParticleEmitter::ParticleEmitter,100,656d7d817bc1,dd33c197a640
-0047f960,ParticleEmitter::Render,88,7b18cddc6b1e,7c817c32f435
+0047f960,ParticleEmitter::Render,88.9,61946c739a0f,8e1f8a52afea
 0047fe70,ParticlePool::SetRenderManager,100,4c4c0ef637e2,a5f61eefbdf9
 0047fea0,ParticlePool::Prepare,100,9575ecf5ddb4,2f0a250d6b81
 0047ff30,ParticlePool::AllocParticle,95,fb49c3ef63cb,cec3a175d5da
@@ -1748,11 +1748,11 @@ address,name,match,code,references
 00482aa0,Damp,100,e3f54b5544f0,0225f8959045
 00482ad0,GetHalfLife,100,e16d8abe0847,a8450e539fab
 00482b20,MoveToward,100,f9f55d5cee6d,af606d2d7094
-00482b90,RayTouchesBox,46.3,e5b96d1d404b,43d7559322f3
+00482b90,RayTouchesBox,100,88a8059f2726,1338c86988d2
 00482f00,sub_00482f00,100,d7ea58d12b1e,74844b9ce0e9
 00482f60,sub_00482f60,100,c7a9e723e3a3,667f0b3b26d2
 00482fc0,Damp,100,5dc847ba0847,d50a2339ee38
-00483030,DampStep,96.2,3c1977a808a2,be0dd9a7d17b
+00483030,DampStep,100,fccbc3070088,8c9b774567a6
 00483140,Damp,100,4bbf413fb275,28bee98b73f4
 00483200,Damp,100,13c4fc6bd6dc,8a6a563b97dd
 00483270,SphereTouchesSphere,100,0d7c321e4338,f328f19849f1
@@ -1798,14 +1798,14 @@ address,name,match,code,references
 00485a80,HoseRope::SetAnchor,100,6a588d582ca9,97d170e1550e
 00485aa0,HoseRope::SetAnchorDirection,100,40bf87fdb39e,97d170e1550e
 00485ac0,HoseRope::SetGravity,100,49f75be5e062,97d170e1550e
-00485b00,HoseRope::PullIn,88,28c5fdcc4992,70f62516212d
+00485b00,HoseRope::PullIn,81.6,6974830e1489,82211ff44da7
 00485bc0,HoseRope::GetLength,100,adc11472abe2,f70ec5accaff
 00485c40,HoseRope::GetTip,100,a60e206b290e,97d170e1550e
 00485ca0,HoseRope::GetTipPrevious,100,3197d1a3112d,97d170e1550e
 00485d00,HoseRope::~HoseRope,100,096c8725a457,f51fbd0e5ab8
 00485d20,HoseRope::SetNodeCount,100,e9cc08c941dc,e1e0401cb919
 00485e00,HoseNode::PullTowards,100,b8ceea99060f,3a2263c16aeb
-00485ef0,HoseRope::Step,83.7,f730f0178d2c,b1f76d4895f7
+00485ef0,HoseRope::Step,82.3,2746a8b6dd82,619097dc5e8f
 00486650,HoseRope::HoseRope,95.3,dacc0aeec43c,3eb1e5aa5af3
 004866d0,StatDef::Record,100,2d0627d08db6,97d170e1550e
 00486710,StatDef::IsBetter,100,048bc76d8cef,97d170e1550e
@@ -1954,7 +1954,7 @@ address,name,match,code,references
 004904c0,Path::Path,100,a98d3fe4cb6b,97d170e1550e
 004904e0,Path::~Path,100,2ff310855308,d61ca574dcd0
 00490510,Path::Begin,100,4226a59608be,c091fb71981b
-004905a0,Path::Finalize,40.7,a070ae918708,ef2f62bcff26
+004905a0,Path::Finalize,74.5,167b0df6246c,7c134ed18eb8
 00490ab0,Path::SamplePos,100,698f1ff2b5b1,03894d739cc6
 00490bb0,Path::EvalAt,83.6,be4704df7bd7,1ca5088c58e5
 00490cd0,Path::GetKeyTime,100,2e063c0be2d2,fabc8b27a711
@@ -2264,7 +2264,7 @@ address,name,match,code,references
 0049cb40,operator+,100,ea59e876d6e9,1a73f0b3f938
 0049cb90,operator*,100,83c8e5f620af,61329fa251bc
 0049cbe0,WorldCamera::WorldCamera,100,f37ad1d79f79,16e2a0e7395d
-0049cd80,WorldCamera::UpdateShake,98.2,c182d4395903,1646faf271c9
+0049cd80,WorldCamera::UpdateShake,100,60515af5a69f,d7c03e3f7ee4
 0049cf10,WorldCamera::UpdateFog,96.2,db3379c5532d,7e406b5553f2
 0049d130,EntityCreateStruct::SetUserData,100,70ed426de324,97d170e1550e
 0049d140,EntityCreateStruct::GetSpawnId,100,0ada88c1cfb8,97d170e1550e

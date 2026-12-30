@@ -60,6 +60,16 @@ void display::PlaceTexts()
     GL33Drv_SetPicturePlace(viewScale, 0, 0, viewScale);
 }
 
+int display::GetWidth()
+{
+    return width;
+}
+
+float display::GetScale()
+{
+    return viewScale;
+}
+
 void display::SetMenu(bool inMenu)
 {
     ::inMenu = inMenu;

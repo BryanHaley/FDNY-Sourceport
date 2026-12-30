@@ -396,7 +396,7 @@ void PlayerRescueEnt::PostSpawn()
     ash.Init(game->GetRender(), this);
     heartBeat.Init();
     restartPosition = GetTransform()->position;
-    restartYaw = -data->rotation * (1.0 / 12) * 360.0 - 180.0;
+    restartYaw = (-data->rotation * (1.0 / 12)) * 360.0 - 180.0;
     ResetLocomotionState();
     view.ResetAxes();
     mover.Bind(&view, true);

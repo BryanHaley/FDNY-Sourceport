@@ -1,6 +1,8 @@
 // Plays a .fdnytas file: turns each of its frames into what the player does. It goes through the frames as Bunnymod XT does
 // through those of an .hltas file (by Ivan Molodetskikh, MIT licence).
 #include "../../fdny/PlayerRescue.h"
+#include "../missions.h"
+#include "../sha1.h"
 #include "session.h"
 #include <hltas.hpp>
 #include <algorithm>
@@ -190,6 +192,15 @@ static std::string RunCommands(const std::string& commands, FrameInput* frame, b
                 if (!wrong.empty())
                     tas::Log("%s", wrong.c_str());
             }
+        } else if (name == "missions") {
+            // They are in place before the first frame: see ReadMissions
+            if (!(words >> what))
+                return "missions needs a list of maps";
+            std::string missing;
+            if (!missions::HasAll(what, missing))
+                return "there is no mission '" + missing + "'";
+            if (event && framebulk && what != missions::GetList())
+                tas::Log("missions only counts in the first framebulk");
         } else if (IsGameVerb(name)) {
             if (event)
                 tas::QueueGameLine(command.substr(command.find_first_not_of(" \t")));
@@ -235,6 +246,26 @@ static bool ReadLoadMode(std::string& error)
     return false;
 }
 
+// A run that was recorded with other data may go another way
+static void CheckData()
+{
+    std::string comments;
+    for (const HLTAS::Frame& frame : input.GetFrames()) {
+        comments += frame.Comments + "\n";
+        if (frame.IsMovement())
+            break;
+    }
+    std::istringstream words(comments);
+    std::string word, sum;
+    while (words >> word) {
+        if (word == "data_sha1" && words >> sum && sum != tas::GetDataSha1())
+            tas::Log("This was recorded with other game data. It may not play the same.");
+    }
+    if (comments.find("Recorded with") != std::string::npos && tas::script::ReadMissions(scriptPath).empty())
+        tas::Log("This recording doesn't say which missions the game had. If it goes to another one than it should, put a missions command "
+                 "in its first framebulk.");
+}
+
 static std::string DescribeError(HLTAS::ErrorDescription error)
 {
     std::string text = HLTAS::GetErrorMessage(error);
@@ -269,6 +300,7 @@ bool tas::script::Load(const std::string& path, std::string& error)
     }
     if (!ReadLoadMode(error))
         return false;
+    CheckData();
     bool warned = false;
     for (size_t i = 0; i < input.GetFrames().size(); i++) {
         const HLTAS::Frame& frame = input.GetFrames()[i];
@@ -299,6 +331,28 @@ std::string tas::script::ReadLoadCommand(const std::string& path)
             line.pop_back();
         if (line.compare(0, name.size(), name) == 0)
             return line.substr(name.size());
+    }
+    return "";
+}
+
+std::string tas::script::ReadMissions(const std::string& path)
+{
+    std::ifstream file(path);
+    std::string line;
+    const int COMMANDS = 7; // fields before them
+    while (std::getline(file, line)) {
+        if (line.compare(0, 2, "//") == 0 || std::count(line.begin(), line.end(), '|') < COMMANDS)
+            continue;
+        size_t start = 0;
+        for (int i = 0; i < COMMANDS; i++)
+            start = line.find('|', start) + 1;
+        std::stringstream all(line.substr(start));
+        std::string command, name, list;
+        while (std::getline(all, command, ';')) {
+            if (std::istringstream(command) >> name >> list && name == "missions")
+                return list;
+        }
+        break;
     }
     return "";
 }
@@ -509,4 +563,15 @@ int64_t tas::script::GetEngineSeed()
 std::string tas::script::Describe()
 {
     return "bulk " + std::to_string(framebulk + 1) + "/" + std::to_string(input.GetFrames().size()) + " (" + std::to_string(repeat) + ")";
+}
+
+void tas::script::GetProgress(unsigned int& played, unsigned int& all)
+{
+    played = all = 0;
+    for (size_t i = 0; i < input.GetFrames().size(); i++) {
+        const HLTAS::Frame& frame = input.GetFrames()[i];
+        unsigned int length = frame.IsMovement() ? frame.GetRepeats() : 0;
+        played += i < framebulk ? length : i == framebulk ? repeat : 0;
+        all += length;
+    }
 }

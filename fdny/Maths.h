@@ -14,14 +14,24 @@ extern float noAxis;
 // The level editor gives directions as hours of a clock
 inline double HoursToDegrees(float hours)
 {
-    return hours * (1.0 / 12) * 360.0;
+    return (hours * (1.0 / 12)) * 360.0;
 }
 
 // The original's compiler added the last product first. The last digit depends on the order.
-#ifdef FDNY_MODERN
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
 #define SUM3(A, B, C) ((C) + (B) + (A))
+typedef double Exact; // what the original kept in the processor and did not round to a float
+#define ExactSin(x) sin((double)(x))
+#define ExactCos(x) cos((double)(x))
+#define ExactSqrt(x) sqrt((double)(x))
+#define ExactAtan2(y, x) atan2((double)(y), (double)(x))
 #else
 #define SUM3(A, B, C) A + B + C
+#define Exact float
+#define ExactSin(x) sin(x)
+#define ExactCos(x) cos(x)
+#define ExactSqrt(x) sqrt(x)
+#define ExactAtan2(y, x) atan2(y, x)
 #endif
 
 // A point or a direction
@@ -170,6 +180,7 @@ public:
     }
 };
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 inline Vec3 operator+(const Vec3& a, const Vec3& b)
 {
     Vec3 result;
@@ -204,6 +215,7 @@ inline Vec3 operator/(const Vec3& a, float scale)
     result /= scale;
     return result;
 }
+#pragma float_control(pop)
 inline NOINLINE bool operator==(const Vec3& a, const Vec3& b)
 {
     if (!AlmostEqual(a.X, b.X, 2))
@@ -227,6 +239,7 @@ inline float Dot(const Vec3& a, const Vec3& b)
 {
     return SUM3(a.X * b.X, a.Y * b.Y, a.Z * b.Z);
 }
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 inline Vec3 Cross(const Vec3& a, const Vec3& b)
 {
     Vec3 result;
@@ -235,6 +248,7 @@ inline Vec3 Cross(const Vec3& a, const Vec3& b)
     result.Z = a.X * b.Y - a.Y * b.X;
     return result;
 }
+#pragma float_control(pop)
 bool AreParallel(const Vec3& a, const Vec3& b);
 // Turns a part of the way from one direction to another
 Vec3 TurnTowards(const Vec3& from, const Vec3& to, float part);

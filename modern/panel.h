@@ -10,6 +10,8 @@ public:
 
     void OnEvent(const SDL_Event& event);
     void Begin(const char* title);
+    // From the next Begin on. A bar is at the bottom of the window.
+    void SetSize(float width, float height, bool isBar);
     // Draws it into the window. Someone else shows the window.
     void End();
 
@@ -18,6 +20,7 @@ public:
 private:
     void SetLook();
     float width, height;
+    bool isBar = false;
 };
 
 // Everything about the screen. Changes show at once.

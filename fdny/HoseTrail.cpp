@@ -35,7 +35,7 @@ HoseTrail::Record* HoseTrail::GetRecord(int fromNewest)
 
 void HoseTrail::Eval(float part, Vec3& position, Vec3& shadow, Vec3& velocity, float& width, bool useBounce)
 {
-    float time = gameClock.time * 0.001 - part * duration;
+    float time = geFloat_Rounded(gameClock.time * 0.001 - part * duration);
     float age;
     Vec3 startVelocity;
     Vec3 start;
@@ -84,7 +84,7 @@ void HoseTrail::Eval(float part, Vec3& position, Vec3& shadow, Vec3& velocity, f
 void HoseTrail::Push(const Vec3& position, const Vec3& velocity, float width)
 {
     nozzle = position;
-    float now = gameClock.time * 0.001;
+    float now = geFloat_Rounded(gameClock.time * 0.001);
     Record* last = GetRecord(0);
     if (last && last->time + interval > now)
         return;

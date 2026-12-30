@@ -22,7 +22,7 @@ float GetHalfLife(float fraction, float seconds)
 float MoveToward(float from, float to, float speed)
 {
     float way = to - from;
-    speed *= gameClock.delta;
+    speed = geFloat_Rounded(speed * gameClock.delta);
     if (speed > 0 && abs((int)way) < speed)
         return to;
     if (way > 0)
@@ -49,7 +49,7 @@ static float DampStep(float from, float to, float halfLife, float previousTo, fl
         float left = (float)pow(0.5, (double)gameClock.delta / halfLife);
         return from * left + to * (1.0f - left);
     }
-    double speed = LOG_OF_HALF / halfLife * seconds;
+    double speed = (LOG_OF_HALF / halfLife) * seconds;
     double move = to - previousTo;
     double distance = from - previousTo;
     double k1 = distance * speed;

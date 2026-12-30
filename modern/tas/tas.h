@@ -6,6 +6,7 @@
 #include <string>
 
 struct DisplaySettings;
+union SDL_Event;
 
 namespace tas {
 
@@ -22,6 +23,8 @@ bool IsSession();
 // For tests on a screen nobody sees, without sound
 bool IsHidden();
 std::string GetSavesFolder();
+// A setting of FDNYFirefighter.cfg as a recording that is played had it, if it came with one
+bool GetRecordedSetting(const char* name, bool otherwise);
 // Such a screen has the size and settings of the original, or those of FDNYTAS_DISPLAY="width,height,fov,hud,view,fit"
 bool GetFixedDisplay(DisplaySettings& display, int& width, int& height);
 
@@ -46,10 +49,25 @@ const std::vector<devices::DeviceEvent>& GetDeviceEvents();
 // Where in it a repeating sound starts
 float GetSoundStart();
 
-// Settings of speedruns
+// Settings of speedruns. A script that is played has those it was made with, whatever the player's are.
+struct Missions {
+    std::string list; // with commas, or empty for those of the game
+    bool withoutEngine;
+};
+Missions GetMissions();
 bool IsRescueBotOff();
 void OnVictimSpawn(class VictimRescueEnt* victim);
 
 // Ends the session, and saves the recording
 void Close();
+
+// The menu of recordings. While one plays, it is a bar at the bottom of the window and the game goes on.
+namespace menu {
+void Toggle();
+bool IsOpen();
+// Before the window's events. Stops the game while the menu is open and nothing plays.
+void Update();
+// False if the event is for the game
+bool OnEvent(const SDL_Event& event);
+}
 }

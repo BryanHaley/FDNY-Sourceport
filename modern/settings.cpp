@@ -27,6 +27,8 @@ bool Settings::Load()
     display.menusFit = file.Get("display", "MenusFit", display.menusFit) != 0;
     vsync = file.Get("display", "Vsync", vsync) != 0;
     rawMouse = file.Get("mouse", "Raw", rawMouse) != 0;
+    speedrun.fixedVictims = file.Get("speedrun", "FixedVictims", speedrun.fixedVictims) != 0;
+    speedrun.withoutEngine = file.Get("speedrun", "SkipHoseMissions", speedrun.withoutEngine) != 0;
     return true;
 }
 
@@ -45,5 +47,7 @@ bool Settings::Save() const
     file.Set("display", "MenusFit", display.menusFit ? "1" : "0");
     file.Set("display", "Vsync", vsync ? "1" : "0");
     file.Set("mouse", "Raw", rawMouse ? "1" : "0");
+    file.Set("speedrun", "FixedVictims", speedrun.fixedVictims ? "1" : "0");
+    file.Set("speedrun", "SkipHoseMissions", speedrun.withoutEngine ? "1" : "0");
     return file.Save();
 }

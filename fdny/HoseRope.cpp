@@ -103,7 +103,7 @@ void HoseRope::PullIn()
     for (HoseNode* node = nodes.first->next; node && node != tip; node = node->next) {
         if (node->next == tip)
             return;
-        if ((node->position - pull).LengthSquared() < segmentLength * (segmentLength * 16.0f)) {
+        if ((node->position - pull).LengthSquared() < (segmentLength * segmentLength) * 16.0f) {
             node->next->position = tip->position;
             tip = node->next;
             return;
@@ -183,7 +183,7 @@ void HoseRope::Step(const Vec3* pulledTo, float seconds)
     for (node = nodes.first; node; node = node->next)
         node->force.Set(0.0f, 0.0f, 0.0f);
     Vec3 way = pull - tip->position;
-    tip->force = (way - tip->velocity * seconds) * ((1.0 / (seconds * seconds * 2.0f)) * mass);
+    tip->force = mass * ((way - tip->velocity * seconds) * (1.0 / (seconds * seconds * 2.0f)));
 
     // Lay out another node when the tip is far enough from the last one
     if (tip->next && tip->previous) {
@@ -204,7 +204,7 @@ void HoseRope::Step(const Vec3* pulledTo, float seconds)
                 node->PullTowards(node->previous, seconds, mass, segmentLength);
             if (node->next)
                 node->PullTowards(node->next, seconds, mass, segmentLength);
-            float part = (float)i / nodes.count;
+            Exact part = (Exact)i / nodes.count;
             if (part > 1.0f)
                 part = 1.0f;
             node->force.X *= part;

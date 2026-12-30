@@ -42,6 +42,55 @@ bool SameAxes(const Xform& a, const Xform& b)
     return false;
 }
 
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
+#pragma float_control(precise, on, push) // rounds every step, as the original did
+// A direction in the coordinates that these rows give
+static Vec3 InRows(const Exact rows[3][3], const Vec3& of)
+{
+    return Vec3(SUM3(rows[0][0] * of.X, rows[0][1] * of.Y, rows[0][2] * of.Z),
+        SUM3(rows[1][0] * of.X, rows[1][1] * of.Y, rows[1][2] * of.Z),
+        SUM3(rows[2][0] * of.X, rows[2][1] * of.Y, rows[2][2] * of.Z));
+}
+
+Vec3 PointToParent(const Xform& from, const Vec3& point)
+{
+    Exact x = (Exact)from.scale.X * point.X, y = (Exact)from.scale.Y * point.Y, z = (Exact)from.scale.Z * point.Z;
+    Vec3 result(SUM3(from.axisX.X * x, from.axisY.X * y, from.axisZ.X * z),
+        SUM3(from.axisX.Y * x, from.axisY.Y * y, from.axisZ.Y * z), 0.0f);
+    result.X += from.position.X;
+    result.Y += from.position.Y;
+    result.Z = SUM3(from.axisX.Z * x, from.axisY.Z * y, from.axisZ.Z * z) + from.position.Z;
+    return result;
+}
+
+Vec3 PointFromParent(const Xform& to, const Vec3& point)
+{
+    Exact x = (Exact)point.X - to.position.X, y = (Exact)point.Y - to.position.Y, z = (Exact)point.Z - to.position.Z;
+    Vec3 result(SUM3(x * to.axisX.X, y * to.axisX.Y, z * to.axisX.Z), SUM3(x * to.axisY.X, y * to.axisY.Y, z * to.axisY.Z), 0.0f);
+    result.X /= to.scale.X;
+    result.Y /= to.scale.Y;
+    result.Z = SUM3(x * to.axisZ.X, y * to.axisZ.Y, z * to.axisZ.Z) / to.scale.Z;
+    return result;
+}
+
+Vec3 DirectionToParent(const Xform& from, const Vec3& direction)
+{
+    Exact x = (Exact)from.scale.X * direction.X, y = (Exact)from.scale.Y * direction.Y, z = (Exact)from.scale.Z * direction.Z;
+    return Vec3(from.axisZ.X * z + from.axisX.X * x + from.axisY.X * y,
+        SUM3(from.axisX.Y * x, from.axisY.Y * y, from.axisZ.Y * z), SUM3(from.axisX.Z * x, from.axisY.Z * y, from.axisZ.Z * z));
+}
+
+Vec3 DirectionFromParent(const Xform& to, const Vec3& direction)
+{
+    Vec3 result;
+    result.Z = SUM3((Exact)direction.X * to.axisZ.X, (Exact)direction.Y * to.axisZ.Y, (Exact)direction.Z * to.axisZ.Z);
+    result.X = SUM3((Exact)direction.X * to.axisX.X, (Exact)direction.Y * to.axisX.Y, (Exact)direction.Z * to.axisX.Z) / to.scale.X;
+    result.Y = SUM3((Exact)direction.X * to.axisY.X, (Exact)direction.Y * to.axisY.Y, (Exact)direction.Z * to.axisY.Z) / to.scale.Y;
+    result.Z /= to.scale.Z;
+    return result;
+}
+#pragma float_control(pop)
+#else
 Vec3 PointToParent(const Xform& from, const Vec3& point)
 {
     Vec3 scaled(from.scale.X * point.X, from.scale.Y * point.Y, from.scale.Z * point.Z);
@@ -86,6 +135,7 @@ Vec3 DirectionFromParent(const Xform& to, const Vec3& direction)
     result.Z /= to.scale.Z;
     return result;
 }
+#endif
 
 Vec3 PointToWorld(const Xform& from, const Vec3& point)
 {
@@ -164,18 +214,26 @@ void Xform::Orthonormalize()
     axisY = Cross(axisZ, axisX).Normalized();
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void Xform::RotateX(float angle)
 {
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
+    Exact radians = (Exact)angle * DEGREES_TO_RADIANS, c = geCos(radians), s = geSin(radians);
+    const Exact rows[3][3] = {{1, 0, 0}, {0, c, -s}, {0, s, c}};
+    Vec3 x(InRows(rows, axisX)), y(InRows(rows, axisY));
+#else
     float radians = angle * DEGREES_TO_RADIANS;
     float c = (float)cos(radians), s = (float)sin(radians);
     Vec3 rowX(1.0f, 0.0f, 0.0f), rowY(0.0f, c, -s), rowZ(0.0f, s, c);
     Vec3 x(Dot(rowX, axisX), Dot(rowY, axisX), Dot(rowZ, axisX));
     Vec3 y(Dot(rowX, axisY), Dot(rowY, axisY), Dot(rowZ, axisY));
+#endif
     axisX = x;
     axisY = y.Normalized();
     axisZ = Cross(axisX, axisY).Normalized();
     axisX = Cross(axisY, axisZ).Normalized();
 }
+#pragma float_control(pop)
 
 void Xform::RotateXInPlace(float angle)
 {
@@ -185,31 +243,47 @@ void Xform::RotateXInPlace(float angle)
     position += place;
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void Xform::RotateY(float angle)
 {
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
+    Exact radians = (Exact)angle * DEGREES_TO_RADIANS, c = geCos(radians), s = geSin(radians);
+    const Exact rows[3][3] = {{c, 0, s}, {0, 1, 0}, {(float)-s, 0, c}};
+    Vec3 x(InRows(rows, axisX)), y(InRows(rows, axisY));
+#else
     float radians = angle * DEGREES_TO_RADIANS;
     float c = (float)cos(radians), s = (float)sin(radians);
     Vec3 rowX(c, 0.0f, s), rowY(0.0f, 1.0f, 0.0f), rowZ(-s, 0.0f, c);
     Vec3 x(Dot(rowX, axisX), Dot(rowY, axisX), Dot(rowZ, axisX));
     Vec3 y(Dot(rowX, axisY), Dot(rowY, axisY), Dot(rowZ, axisY));
+#endif
     axisX = x;
     axisY = y.Normalized();
     axisZ = Cross(axisX, axisY).Normalized();
     axisX = Cross(axisY, axisZ).Normalized();
 }
+#pragma float_control(pop)
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void Xform::RotateZ(float angle)
 {
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
+    Exact radians = (Exact)angle * DEGREES_TO_RADIANS, c = geCos(radians), s = geSin(radians);
+    const Exact rows[3][3] = {{c, -s, 0}, {s, c, 0}, {0, 0, 1}};
+    Vec3 x(InRows(rows, axisX)), y(InRows(rows, axisY));
+#else
     float radians = angle * DEGREES_TO_RADIANS;
     float c = (float)cos(radians), s = (float)sin(radians);
     Vec3 rowX(c, -s, 0.0f), rowY(s, c, 0.0f), rowZ(0.0f, 0.0f, 1.0f);
     Vec3 x(Dot(rowX, axisX), Dot(rowY, axisX), Dot(rowZ, axisX));
     Vec3 y(Dot(rowX, axisY), Dot(rowY, axisY), Dot(rowZ, axisY));
+#endif
     axisX = x;
     axisY = y.Normalized();
     axisZ = Cross(axisX, axisY).Normalized();
     axisX = Cross(axisY, axisZ).Normalized();
 }
+#pragma float_control(pop)
 
 void Xform::TurnX(float angle)
 {

@@ -265,6 +265,7 @@ void PlayerHose::FightFires()
     stopPlace = position;
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void PlayerHose::Drive()
 {
     Vec3 ground(0.0f, 0.0f, 0.0f);
@@ -314,8 +315,7 @@ void PlayerHose::Drive()
             hud.Bind(HOSE_HUD_HOTSPOT, hotspot);
 
             timeLimit = hotspot->point->timeLimit;
-            int difficulty = session->players.current->difficulty;
-            timeLimit *= difficulty == EASY ? 1.8 : difficulty == MEDIUM ? 1.3 : 1.0;
+            timeLimit *= session->ByDifficulty(1.8, 1.3, 1.0);
             session->players.current->GetStats().RegisterStat("Hotspot " + String().FormatInt(hotspotsReached + 1),
                 StatDef::TIME, StatDef::ALWAYS, 0, StatDef::LOWER, 0);
             session->players.current->GetStats().SetStat("Hotspot " + String().FormatInt(hotspotsReached + 1),
@@ -333,6 +333,7 @@ void PlayerHose::Drive()
     stream.Update(GetNozzle(&stopPlace));
     Animate();
 }
+#pragma float_control(pop)
 
 void PlayerHose::Tick()
 {

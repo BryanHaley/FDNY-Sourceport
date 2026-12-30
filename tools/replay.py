@@ -3,12 +3,14 @@ frame's state with the original's, and the pictures of some.
 
 The recording and the original's state log are in the original folder's tas\\ (recording.fdnytas, recording.record.log).
 The game is played by fdny_tas (dinput8.dll). It hooks functions by address, so each of our files comes with a .places
-file that says where they are now. The modern build plays recordings by itself (--own). Only world_hash is left out of the
-comparison, because the original itself doesn't repeat it.
+file that says where they are now. The modern build plays recordings by itself (--own).
 
-The pictures to compare with come from playing the original once, in replay-original beside the run folder. A few pixels
-differ from run to run, in smoke and water, so a picture may differ a little. The modern build draws with OpenGL and more
-colours, so there only pixels count that are off by more than 8 of 255.
+What to compare with comes from playing the original once, in replay-original beside the run folder: its pictures, and a
+state log by the same fdny_tas. That run has to be as the recording's log says, except for world_hash, which is another
+number since fdny_tas 0.6.0.
+
+A few pixels differ from run to run, in smoke and water, so a picture may differ a little. The modern build draws with
+OpenGL and more colours, so there only pixels count that are off by more than 8 of 255.
 
   --drawn      show every frame, at normal speed, in a window that can be seen (about 3 minutes)
   --visible    show the window; otherwise the game runs on a desktop of its own
@@ -29,7 +31,6 @@ from ctypes import wintypes
 GAME = "FDNYFirefighter.exe"
 LINKED = 0x3C88E972                                             # when the original was
 PLACE = {"FDNYFirefighter.exe": "", "Genesis.dll": "", "D3DDrv.dll": "Drivers"}
-IGNORED = {"world_hash"}
 SHOTS = [5, 60, 150, 300, *range(600, 9690, 350)]                # the frames whose pictures are compared
 SHARED = ("Data",)                                              # big and only read: linked, not copied
 kernel, user = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("user32", use_last_error=True)
@@ -149,12 +150,12 @@ def frames(path):
     return rows[0][1:] if rows[0][0] == "#" else [n.lstrip("#") for n in rows[0]], [r for r in rows[1:] if r]
 
 
-def compare(ours, original):
+def compare(ours, original, ignored=()):
     names, wanted = frames(original)
     _, got = frames(ours)
     for ours_row, row in zip(got, wanted):
         wrong = [f"{names[i]} is {ours_row[i] if i < len(ours_row) else None}, should be {row[i]}"
-                 for i in range(len(row)) if names[i] not in IGNORED and (i >= len(ours_row) or ours_row[i] != row[i])]
+                 for i in range(len(row)) if names[i] not in ignored and (i >= len(ours_row) or ours_row[i] != row[i])]
         if wrong or len(ours_row) != len(row):
             return f"frame {row[0]}: " + "; ".join(wrong[:6])
     if len(got) != len(wanted):
@@ -216,8 +217,8 @@ def pictures(run, original, apart, own):
     return None, most
 
 
-def play(a, run, files):
-    """Plays the recording. What went wrong, and how long it took."""
+def play(a, run, files, wanted, ignored=()):
+    """Plays the recording. What went wrong, and how long it took. wanted: the state log it should give."""
     own = a.own and bool(files)
     prepare(a.original, run, files, a.hook, own)
     tas, name = os.path.join(run, "tas"), "replay"
@@ -246,7 +247,7 @@ def play(a, run, files):
         explain(crashes, files)
     if not os.path.exists(log):
         return f"no frames were played; the game ended with code {code:#x}. See {crashes}", seconds
-    wrong = compare(log, os.path.join(a.original, "tas", "recording.record.log"))
+    wrong = compare(log, wanted, ignored)
     return "; ".join(x for x in (why, wrong) if x), seconds
 
 
@@ -264,12 +265,13 @@ def main():
     a = parser.parse_args()
     a.original, run = os.path.abspath(a.original), os.path.abspath(a.run)
     original = os.path.join(os.path.dirname(run), "replay-original")
-    if not os.path.exists(os.path.join(original, "tas", f"shot_{SHOTS[-1]:05}.bmp")):
-        print("Playing the original once, for its pictures", flush=True)
-        if wrong := play(a, original, [])[0]:
+    last, hook = os.path.join(original, "tas", f"shot_{SHOTS[-1]:05}.bmp"), a.hook or os.path.join(a.original, "dinput8.dll")
+    if not os.path.exists(last) or os.path.getmtime(last) < os.path.getmtime(hook):
+        print("Playing the original once, to compare with", flush=True)
+        if wrong := play(a, original, [], os.path.join(a.original, "tas", "recording.record.log"), {"world_hash"})[0]:
             print("FAIL: the original itself: " + wrong)
             return 1
-    wrong, seconds = play(a, run, a.files)
+    wrong, seconds = play(a, run, a.files, os.path.join(original, "tas", "replay.log"))
     if wrong:
         print("FAIL: " + wrong)
         return 1

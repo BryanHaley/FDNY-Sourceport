@@ -193,4 +193,8 @@ void LoadConfig(const char* fileName)
 void LoadDefaultConfig()
 {
     LoadConfig(CONFIG_FILE);
+#ifdef FDNY_MODERN
+    developerMode = tas::GetRecordedSetting("ImADeveloper", developerMode);
+    skipMenus = tas::GetRecordedSetting("SkipMenus", skipMenus != 0);
+#endif
 }

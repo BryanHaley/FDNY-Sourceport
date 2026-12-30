@@ -132,7 +132,7 @@ void RenderWorld()
 void GameSession::SetSfxVolume(float before, float volume)
 {
     game->GetSound()->SetVolume(SOUND_WORLD, volume);
-    game->GetSound()->SetVolume(SOUND_PLAYER, (quiet ? QUIETER : 1.0f) * volume);
+    game->GetSound()->SetVolume(SOUND_PLAYER, (quiet ? QUIETER : 1.0) * volume);
     game->GetSound()->SetVolume(SOUND_MENU, volume);
 }
 

@@ -54,7 +54,7 @@ void WaterImpactFx::Draw()
     for (int cone = 0; cone < 2; cone++) {
         for (int step = 0; step < 6; step++) {
             float turn = step * 0.2f;
-            float radius = (RandomFloat() + 1.0) * 0.5 * radii[cone];
+            float radius = ((RandomFloat() + 1.0) * 0.5) * radii[cone];
             float depth = (RandomFloat() * 0.25 + 0.75) * lengths[cone];
             double angle = turn * (GE_PI * 2.0);
             edge.Set(cos(angle) * radius, sin(angle) * radius, depth);

@@ -193,7 +193,7 @@ void DamagePanels::Update(float burn)
 {
     if (burn > 0.5) {
         flash.SetVisible(true);
-        flash.SetAlpha((burn - 0.5) * 2.0 * 0.75);
+        flash.SetAlpha(((burn - 0.5) * 2.0) * 0.75);
     } else {
         flash.SetVisible(false);
     }

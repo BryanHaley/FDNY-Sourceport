@@ -42,8 +42,6 @@ static void OnKey(const SDL_Event& event)
     }
     if (tas::FilterKey(tas::Key::Down, key, event.key.repeat)) {
         mainWindow->OnKeyDown(key);
-        if (developerMode && key == VK_F12)
-            mainWindow->Close();
     }
     // These have characters too, but aren't text for SDL
     if (key == VK_BACK || key == VK_TAB || key == VK_RETURN || key == VK_ESCAPE)
@@ -62,9 +60,10 @@ static void OnText(const char* text)
 
 void MainWindow::PumpEvents()
 {
+    tas::menu::Update();
     SDL_Event event;
     while (active && SDL_PollEvent(&event)) {
-        if (HandleWindowEvent(event))
+        if (HandleWindowEvent(event) || tas::menu::OnEvent(event))
             continue;
         devices::OnEvent(event);
         switch (event.type) {

@@ -249,11 +249,11 @@ void VictimRescueEnt::UpdateRoamMovement()
     Vec3 way(roamTarget - position);
     roamTarget.Y = position.Y;
     if (way.LengthSquared() > 36.0f) {
-        float angle = (float)(atan2(-way.X, way.Z) * 57.29577951308232);
+        float angle = geFloat_Rounded((float)(ExactAtan2(-way.X, way.Z) * 57.29577951308232));
         if (angle - yaw > 180.0f)
-            angle -= 360.0f;
+            angle = geFloat_Rounded(angle - 360.0f);
         if (yaw - angle > 180.0f)
-            angle += 360.0f;
+            angle = geFloat_Rounded(angle + 360.0f);
         yaw = Damp(yaw, angle, 0.3f);
         ResetAxes();
         TurnY(yaw);

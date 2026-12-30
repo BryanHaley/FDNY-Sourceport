@@ -169,7 +169,8 @@ void ParticleEmitter::Render(ROCRender* render)
             middle.Y += vertices[i].Y;
             middle.Z += vertices[i].Z;
         }
-        middle /= count;
+        float part = 1.0 / count;
+        middle *= part;
         int32 leaf;
         geWorld_GetLeaf(render->GetResources()->world, &middle, &leaf);
         if (!geWorld_MightSeeLeaf(render->GetResources()->world, leaf))

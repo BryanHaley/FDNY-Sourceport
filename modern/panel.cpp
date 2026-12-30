@@ -61,6 +61,13 @@ void Panel::SetLook()
     look.Colors[ImGuiCol_FrameBg] = ImVec4(0.20f, 0.20f, 0.22f, 1.0f);
 }
 
+void Panel::SetSize(float width, float height, bool isBar)
+{
+    this->width = width;
+    this->height = height;
+    this->isBar = isBar;
+}
+
 void Panel::Begin(const char* title)
 {
     ImGuiIO& io = ImGui::GetIO();
@@ -72,7 +79,7 @@ void Panel::Begin(const char* title)
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x / 2, io.DisplaySize.y / 2), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x / 2, isBar ? io.DisplaySize.y - 12 * scale : io.DisplaySize.y / 2), ImGuiCond_Always, ImVec2(0.5f, isBar ? 1.0f : 0.5f));
     ImGui::SetNextWindowSize(ImVec2(width * scale, height * scale));
     ImGui::Begin("main", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
     ImGui::PushFont(NULL, 26);

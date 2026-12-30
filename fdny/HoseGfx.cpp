@@ -32,30 +32,29 @@ void HoseGfx::Collapse()
 void HoseGfx::UpdateEx(const Vec3& position, const Vec3& direction, bool on)
 {
     this->direction = direction;
-    float target;
+    float seconds = gameClock.delta;
     if (refilling) {
-        pressure += gameClock.delta * refill;
+        pressure += seconds * refill;
         if (pressure >= 1.0) {
             refilledSound.Play(PLAY_ONCE);
             refilling = false;
             pressure = 1.0f;
             refillSound.Stop();
         }
-        target = 0.0f;
+        thrust = geFloat_Rounded(thrust + (0.0f - thrust) * 0.2);
     } else if (on) {
-        pressure -= gameClock.delta * usage * thrust;
+        pressure -= (seconds * usage) * thrust;
         if (pressure < 0.0f) {
             pressure = 0.0f;
             refilling = true;
         }
-        target = maxThrust;
+        thrust = geFloat_Rounded(thrust + (maxThrust - thrust) * 0.2);
     } else {
-        pressure += gameClock.delta * refill * 0.025;
+        pressure += (seconds * refill) * 0.025;
         if (pressure >= 1.0)
             pressure = 1.0f;
-        target = 0.0f;
+        thrust = geFloat_Rounded(thrust + (0.0f - thrust) * 0.2);
     }
-    thrust += (target - thrust) * 0.2;
     speed = (1.0f - thrust) * weak.speed + strong.speed * thrust;
     width = (1.0f - thrust) * weak.width + thrust * strong.width;
     water.Push(position, direction * speed, width);

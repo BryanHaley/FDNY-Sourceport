@@ -75,8 +75,8 @@ void AshField::Update()
             float angle = RandomInRange(0.0f, 6.2831855f);
             float distance = RandomInRange(10.0f, 400.0f);
             Vec3 position;
-            position.X = cos(angle) * distance + player->GetTransform()->position.X;
-            position.Z = sin(angle) * distance + player->GetTransform()->position.Z;
+            position.X = ExactCos(angle) * distance + player->GetTransform()->position.X;
+            position.Z = ExactSin(angle) * distance + player->GetTransform()->position.Z;
             position.Y = player->GetTransform()->position.Y + 150.0f;
             position += player->GetTransform()->GetAxisZ() * 75.0f;
             particle->Restart(position);

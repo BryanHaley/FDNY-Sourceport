@@ -1,7 +1,5 @@
 #include "sha1.h"
-#include <cstdint>
 #include <cstdio>
-#include <cstring>
 
 static uint32_t Rotate(uint32_t value, int bits)
 {
@@ -35,31 +33,47 @@ static void AddBlock(uint32_t* sum, const uint8_t* block)
     sum[4] += e;
 }
 
-std::string GetSha1(const std::string& path)
+void Sha1::Add(const void* data, size_t size)
+{
+    const uint8_t* bytes = (const uint8_t*)data;
+    for (size_t i = 0; i < size; i++) {
+        block[length++ % sizeof(block)] = bytes[i];
+        if (length % sizeof(block) == 0)
+            AddBlock(sum, block);
+    }
+}
+
+bool Sha1::AddFile(const std::string& path)
 {
     FILE* file = fopen(path.c_str(), "rb");
     if (!file)
-        return "?";
-    uint32_t sum[5] = {0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0};
-    uint8_t block[128];
-    uint64_t length = 0;
-    size_t size;
-    while ((size = fread(block, 1, 64, file)) == 64) {
-        AddBlock(sum, block);
-        length += size;
-    }
+        return false;
+    uint8_t part[4096];
+    while (size_t size = fread(part, 1, sizeof(part), file))
+        Add(part, size);
     fclose(file);
-    length = (length + size) * 8;
-    size_t end = size < 56 ? 64 : 128;
-    memset(block + size, 0, end - size);
-    block[size] = 0x80;
+    return true;
+}
+
+std::string Sha1::GetText()
+{
+    const uint64_t bits = length * 8;
+    const uint8_t mark = 0x80, zero = 0;
+    Add(&mark, 1);
+    while (length % sizeof(block) != sizeof(block) - sizeof(bits))
+        Add(&zero, 1);
+    uint8_t end[sizeof(bits)];
     for (int i = 0; i < 8; i++)
-        block[end - 1 - i] = (uint8_t)(length >> i * 8);
-    AddBlock(sum, block);
-    if (end == 128)
-        AddBlock(sum, block + 64);
+        end[7 - i] = (uint8_t)(bits >> i * 8);
+    Add(end, sizeof(end));
     char text[41];
     for (int i = 0; i < 5; i++)
         snprintf(text + i * 8, 9, "%08x", sum[i]);
     return text;
+}
+
+std::string GetSha1(const std::string& path)
+{
+    Sha1 sha;
+    return sha.AddFile(path) ? sha.GetText() : "?";
 }

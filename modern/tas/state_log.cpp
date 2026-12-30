@@ -1,8 +1,12 @@
 // Writes the state of the game after each frame, one line for each, as fdny_tas does with the original. world_hash is of all
-// entities in the level. It is the same in every run, but not the same as the original's.
+// entities in the level: what fdny_tas's statelog.cpp takes of the original's, so that both logs are the same.
+#include "../../fdny/BModelEnt.h"
 #include "../../fdny/Fire.h"
+#include "../../fdny/LevelObjects.h"
+#include "../../fdny/PlayerHose.h"
 #include "../../fdny/PlayerRescue.h"
 #include "../../fdny/Victims.h"
+#include "../../fdny/WindowFire.h"
 #include "session.h"
 #include <cstdio>
 
@@ -11,6 +15,20 @@ extern int randomLeft;
 const int RANDOM_SIZE = 624;
 
 static FILE* file;
+// FDNYTAS_ENTDUMP="100-120,300-300" writes every entity on those frames to tas/entdump.txt, to find what differs
+static FILE* dump;
+
+static bool IsDumped(unsigned int frame)
+{
+    for (const char* range = getenv("FDNYTAS_ENTDUMP"); range; range = strchr(range, ',')) {
+        unsigned int first = 0, last = 0;
+        if (*range == ',')
+            range++;
+        if (sscanf(range, "%u-%u", &first, &last) == 2 && frame >= first && frame <= last)
+            return true;
+    }
+    return false;
+}
 
 static unsigned int Hash(const void* data, size_t size, unsigned int hash = 2166136261u)
 {
@@ -19,18 +37,64 @@ static unsigned int Hash(const void* data, size_t size, unsigned int hash = 2166
     return hash;
 }
 
-static unsigned int HashEntity(Entity* entity, unsigned int hash)
+// Unlike GetTransform, this doesn't tell a fire that it changed
+static Xform* GetPlace(Entity* entity)
 {
-    hash = Hash(&entity->layer, sizeof(entity->layer), hash);
-    if (Xform* place = entity->GetTransform())
-        hash = Hash(&place->position, sizeof(place->position), hash);
-    return hash;
+    return entity->layer == LAYER_FIRE ? &((FireRescueEnt*)entity)->fx : entity->GetTransform();
+}
+
+template <class T>
+static void Add(unsigned int& hash, const T& value)
+{
+    hash = Hash(&value, sizeof(value), hash);
+}
+
+static void AddEntity(unsigned int& hash, Entity* entity)
+{
+    std::string name = entity->owner ? entity->owner->key.name : "";
+    hash = Hash(name.data(), name.size(), hash);
+    Add(hash, entity->layer);
+    if (name == "RCS_BlinkLight") {
+        Add(hash, ((BlinkLightEnt*)entity)->position);
+    } else if (name == "RCS_BModel") {
+        BModelEnt* part = (BModelEnt*)entity;
+        Add(hash, part->place.position);
+        Add(hash, part->state);
+    } else if (name == "RCS_BoundsTrigger") {
+        Add(hash, ((BoundsTriggerEnt*)entity)->place.position);
+    } else if (name == "RCS_FireRescue") {
+        FireRescueEnt* fire = (FireRescueEnt*)entity;
+        Add(hash, fire->fx.position);
+        Add(hash, fire->state);
+        Add(hash, fire->bounds.center);
+        Add(hash, fire->size);
+        Add(hash, fire->strength);
+    } else if (name == "RCS_PathPoint") {
+        Add(hash, ((PathPointEnt*)entity)->position);
+    } else if (name == "RCS_PlayerHose") {
+        PlayerHose* player = (PlayerHose*)entity;
+        Add(hash, player->position);
+        Add(hash, player->pitch);
+        Add(hash, player->yaw);
+    } else if (name == "RCS_EscapeArrow" || name == "RCS_PlayerRescue" || name == "RCS_PropModel") {
+        Add(hash, ((ModelEntity*)entity)->position);
+    } else if (name == "RCS_VictimRescue") {
+        VictimRescueEnt* victim = (VictimRescueEnt*)entity;
+        Add(hash, victim->position);
+        Add(hash, victim->state);
+    } else if (name == "RCS_WindowFire") {
+        WindowFire* fire = (WindowFire*)entity;
+        Add(hash, fire->position);
+        Add(hash, fire->strength);
+    }
 }
 
 void tas::state_log::Open(const std::string& path)
 {
     Close();
     file = fopen(path.c_str(), "w");
+    if (getenv("FDNYTAS_ENTDUMP"))
+        dump = fopen("tas/entdump.txt", "w");
     if (file)
         fputs("# frame elapsed_ms dt pos_x pos_y pos_z yaw pitch mt_left mt_hash game_state vel_x vel_y vel_z time_left rescued entities"
               " world_hash | hash\n",
@@ -58,8 +122,27 @@ void tas::state_log::WriteFrame(unsigned int frame)
     if (GetGameState() == LEVEL_RUNNING) {
         for (ListNode<Entity>* node = session->ticks.first; node; node = node->next) {
             if (node->item) {
-                world = HashEntity(node->item, world);
+                AddEntity(world, node->item);
                 entities++;
+                if (dump && IsDumped(frame)) {
+                    Xform* place = GetPlace(node->item);
+                    Vec3 at = place ? place->position : Vec3(0, 0, 0);
+                    fprintf(dump, "%u #%d %s hash=%08x kind=%d pos=%.9g,%.9g,%.9g :", frame, entities,
+                        node->item->owner ? node->item->owner->key.name : "", world, node->item->layer, at.X, at.Y, at.Z);
+                    // The start of what it is made of, as fdny_tas writes it. The smallest entity has 36 bytes.
+                    const size_t size = place || node->item->layer ? 0x160 : 36;
+                    for (size_t i = 0; i < size; i += 4)
+                        fprintf(dump, " %08x", ((unsigned int*)node->item)[i / 4]);
+                    // A door turns
+                    BModelEnt* door = node->item->layer == LAYER_BMODEL ? (BModelEnt*)node->item : NULL;
+                    geXForm3d turn;
+                    if (door && door->models.Count() && door->models[0]) {
+                        geWorld_GetModelXForm(game->GetRender()->GetWorld(), door->models[0], &turn);
+                        for (int i = 0; i < 12; i++)
+                            fprintf(dump, " %08x", ((unsigned int*)&turn)[i]);
+                    }
+                    fputc('\n', dump);
+                }
             }
         }
     }
@@ -78,4 +161,7 @@ void tas::state_log::Close()
     if (file)
         fclose(file);
     file = NULL;
+    if (dump)
+        fclose(dump);
+    dump = NULL;
 }

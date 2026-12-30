@@ -12,8 +12,28 @@ const int ANYWHERE = -1;
 static bool rescueBotOff;
 static std::map<std::string, std::vector<int>> places; // of the victims of each map
 static std::string lastMap;
-static unsigned int lastFrame = ~0u;
+static unsigned int lastStep = ~0u;
 static int victims; // that the map has had so far
+
+// Where RichardFranksComputer's FDNYDeterministic.ini has the victims for Rescue% runs
+static const struct {
+    const char* map;
+    const char* places;
+} fixedVictims[] = {
+    {"training", "2,1"},
+    {"mbase", "0,0,0,0,0"},
+    {"bar_r", "0,0,0,0,0,1"},
+    {"gas_r", "0,0,0,0,0,0,0"},
+    {"bank", "1,0,1,0,0,0"},
+    {"boat_a", "0,0,1,0,0,1,1,0,0"},
+    {"boat_b", "0,0,0,0,0"},
+    {"subway_a", "1,0,0,0,0,0"},
+    {"subway_b", "0,0,0,0,1,0,0,0,0,0"},
+    {"oil_rig_a", "1,0,1"},
+    {"oil_rig_b", "0,1,0"},
+    {"oil_rig_c", "1,0,0,2,0,0"},
+    {"oil_rig_d", "2,2,0"},
+};
 
 static std::string ToLower(std::string text)
 {
@@ -49,14 +69,34 @@ std::string tas::speedrun::SetSpawns(const std::string& map, const std::string& 
     return "";
 }
 
+std::vector<std::string> tas::speedrun::GetFixedVictims()
+{
+    std::vector<std::string> commands;
+    for (const auto& victims : fixedVictims)
+        commands.push_back(std::string("spawns ") + victims.map + " " + victims.places);
+    return commands;
+}
+
+void tas::speedrun::Run(const std::vector<std::string>& commands)
+{
+    for (const std::string& command : commands) {
+        std::istringstream words(command);
+        std::string name, what, list, wrong;
+        words >> name >> what >> list;
+        if (name == "rescuebot")
+            SetRescueBot(what != "0");
+        else if (name == "spawns")
+            wrong = SetSpawns(what, list);
+        if (!wrong.empty())
+            Log("%s", wrong.c_str());
+    }
+}
+
 static std::string GetMapName()
 {
-    if (!session)
+    if (!session || !session->currentLevel)
         return "";
-    String name = session->requestedLevel.name;
-    if (name.IsEmpty() && session->currentLevel)
-        name = session->currentLevel->name;
-    std::string map = ToLower(name.Text());
+    std::string map = ToLower(session->currentLevel->name.Text());
     return map.substr(0, map.find('.'));
 }
 
@@ -64,10 +104,10 @@ void tas::OnVictimSpawn(VictimRescueEnt* victim)
 {
     // All victims of a level come at once
     std::string map = GetMapName();
-    if (GetFrame() - lastFrame > 2 || map != lastMap)
+    if (GetStep() - lastStep > 2 || map != lastMap)
         victims = 0;
     lastMap = map;
-    lastFrame = GetFrame();
+    lastStep = GetStep();
     int number = victims++;
     auto spots = places.find(map);
     if (spots == places.end() || number >= (int)spots->second.size() || spots->second[number] == ANYWHERE)

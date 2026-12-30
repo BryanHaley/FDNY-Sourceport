@@ -93,8 +93,8 @@ void PlayerRescueEnt::TakeFireDamage(const Vec3& from, float heat)
     Vec3 ahead;
     way = from - position;
     ahead = GetAxisZ();
-    double facing = atan2(ahead.Z, ahead.X);
-    double fire = atan2(way.Z, way.X);
+    double facing = ExactAtan2(ahead.Z, ahead.X);
+    double fire = ExactAtan2(way.Z, way.X);
     float angle = facing - fire;
     if (angle > PI)
         angle -= 2.0 * PI;

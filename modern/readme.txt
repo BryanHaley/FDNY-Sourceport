@@ -6,7 +6,9 @@ itself isn't included. The patches in Movies turn the disc's movies into ones th
 
 Alt+Enter      switch between a window and the whole screen
 F10            change the resolution, field of view, HUD size and more while you play
-Shift          hold it while the game starts, to change how the game is shown
+F11            record what you play, and stop
+F12            play, export, import or delete recordings, and change the keys
+Shift          hold it while the game starts, to change how the game is shown, and the options for speedruns
 
 Saved games are in the folder Saves. Keep everything in a folder you can write to, such as Documents.
 

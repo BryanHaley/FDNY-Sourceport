@@ -85,6 +85,11 @@ void tas::sim_input::BeginFrame(unsigned int frame)
         } else if (event.name == "wc") {
             if (FilterKey(Key::Char, event.a, false))
                 mainWindow->OnChar(event.a);
+        } else if (event.name == "wr") { // a held key repeats
+            if (FilterKey(Key::Down, event.a, true))
+                mainWindow->OnKeyDown(event.a);
+            if (FilterKey(Key::Char, event.a, true))
+                mainWindow->OnChar(event.a);
         } else if (event.name == "end") {
             over = true;
         }

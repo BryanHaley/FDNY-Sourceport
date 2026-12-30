@@ -55,6 +55,10 @@ target_compile_options(SDL3-static PRIVATE /arch:IA32)
 add_compile_options(/MP8 /W0 /permissive /Zc:wchar_t- /Zc:strictStrings- /Zc:threadSafeInit- /GR- /arch:IA32 /fp:fast)
 add_compile_definitions(FDNY_MODERN GENESIS_FDNY_BEHAVIOR WIN32 _WINDOWS _MBCS
     _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE _WINSOCK_DEPRECATED_NO_WARNINGS _WIN32_WINNT=0x0A00)
+option(TAS_MATCHING "Calculate to the last digit as the original did, so that its recordings play the same" ON)
+if(TAS_MATCHING)
+    add_compile_definitions(TAS_MATCHING)
+endif()
 
 include(cmake/engine_sources.cmake)
 
@@ -86,6 +90,7 @@ add_custom_command(OUTPUT "${hltas_lib}"
         cargo build --quiet --release --target ${rust_target} --target-dir "${CMAKE_BINARY_DIR}/hltas" --manifest-path "${hltas}/hltas-cpp-bridge/Cargo.toml"
     DEPENDS ${hltas_sources} COMMENT "Building hltas" VERBATIM)
 file(GLOB tas_sources CONFIGURE_DEPENDS modern/tas/*.cpp)
+set_source_files_properties(${tas_sources} PROPERTIES COMPILE_OPTIONS /fp:precise) # turns the view by the same angles as fdny_tas
 file(GLOB modern_sources CONFIGURE_DEPENDS modern/*.cpp)
 list(REMOVE_ITEM modern_sources "${CMAKE_SOURCE_DIR}/modern/memory.cpp" "${CMAKE_SOURCE_DIR}/modern/arc.cpp")
 add_library(modern STATIC ${modern_sources} ${tas_sources} "${hltas}/cpp/src/hltas.cpp" "${hltas_lib}")

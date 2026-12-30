@@ -1,8 +1,12 @@
 // Writes down what the game was told in each frame when it asked for its controls, and saves it as a .fdnytas file
 #include "../../fdny/PlayerRescue.h"
+#include "../missions.h"
+#include "../settings.h"
 #include "../sha1.h"
 #include "session.h"
 #include <hltas.hpp>
+#include <cstdio>
+#include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <map>
@@ -14,7 +18,8 @@ static HLTAS::Input output;
 static HLTAS::Frame lastBulk; // which more frames may be added to
 static bool hasBulk;
 static std::string lastState; // the commands of the last bulk that count for all of its frames
-static size_t frames;
+static size_t frames, bulks;
+static FILE* file; // each framebulk is written when it is over, so little is lost whatever happens to the program
 
 // What the game asked for in this frame
 static std::map<std::string, bool> isDown, wasPressed, wasReleased;
@@ -26,9 +31,24 @@ static std::map<std::string, bool> heldBefore;
 
 static void SaveBulk()
 {
-    if (hasBulk)
-        output.PushFrame(lastBulk);
+    if (!hasBulk || !file)
+        return;
     hasBulk = false;
+    output.ClearFrames();
+    output.PushFrame(lastBulk);
+    static char text[1 << 16];
+    HLTAS::ErrorDescription result = output.ToString(text, sizeof(text));
+    if (result.Code != HLTAS::ErrorCode::OK) {
+        tas::Log("Couldn't write a framebulk: %s", HLTAS::GetErrorMessage(result).c_str());
+        return;
+    }
+    // The first has the properties before it
+    const char* lines = text;
+    const char* before = strstr(text, "\nframes\n");
+    if (bulks++ && before)
+        lines = before + strlen("\nframes\n");
+    fputs(lines, file);
+    fflush(file);
 }
 
 void tas::recorder::Start(const std::string& to, unsigned int seed)
@@ -36,26 +56,28 @@ void tas::recorder::Start(const std::string& to, unsigned int seed)
     path = to;
     output.Clear();
     output.SetProperty("seed", std::to_string(seed) + " " + std::to_string(seed));
-    output.SetProperty("load_command", settings.recordLoad.compare(0, 5, "load ") == 0 ? settings.recordLoad : "menu");
+    output.SetProperty("load_command", settings.recordLoad.compare(0, 5, "load ") == 0 ? "load Saves" : "menu");
     output.SetProperty("demo", std::filesystem::path(path).stem().string());
     hasBulk = false;
-    frames = 0;
+    frames = bulks = 0;
+    file = fopen(path.c_str(), "wb");
+    if (file)
+        RememberRecording(path);
+    else
+        Log("Couldn't write %s", path.c_str());
     heldBefore.clear();
     char date[64];
     time_t now = time(NULL);
     strftime(date, sizeof(date), "%Y-%m-%d %H:%M", localtime(&now));
-    header = std::string(" Recorded with the source port on ") + date + "\n exe_sha1 " + GetSha1("FDNYFirefighter.exe") + "\n rerecords "
-        + std::to_string(CountRerecord());
-    events = settings.recordStart;
-    for (const std::string& command : events) {
-        std::istringstream words(command);
-        std::string name, what, list;
-        words >> name >> what >> list;
-        if (name == "rescuebot")
-            speedrun::SetRescueBot(what != "0");
-        else if (name == "spawns")
-            speedrun::SetSpawns(what, list);
-    }
+    header = std::string(" Recorded with the source port on ") + date + "\n exe_sha1 " + GetSha1("FDNYFirefighter.exe") + "\n data_sha1 "
+        + GetDataSha1() + "\n rerecords " + std::to_string(CountRerecord());
+    // What the run is made with. The missions are always written, so that it plays the same with another thegame.lev.
+    events.clear();
+    if (::settings.speedrun.fixedVictims)
+        events = speedrun::GetFixedVictims();
+    events.insert(events.end(), settings.recordStart.begin(), settings.recordStart.end());
+    speedrun::Run(events);
+    events.insert(events.begin(), "missions " + missions::GetList());
     active = true;
     BeginFrame();
 }
@@ -83,24 +105,29 @@ void tas::recorder::OnButton(Button question, const std::string& name, bool answ
 
 void tas::recorder::OnAxis(const std::string& name, float answer)
 {
+    // The view is written as the angle it gets, and the first question of a frame counts
     bool isYaw = name == "STEER_YAW";
     PlayerRescueEnt* player = GetPlayer();
-    // With the hose truck there is no player to turn. fdny_tas can't play that.
-    if (!isYaw && name != "STEER_PITCH" || !player) {
-        axes.emplace(name, answer);
-        return;
+    if (player && (isYaw || name == "STEER_PITCH")) {
+        bool& set = isYaw ? yawSet : pitchSet;
+        if (set || answer == 0.0f || axes.count(name))
+            return;
+        float from = isYaw ? player->yaw : player->pitch;
+        volatile float to = (float)((double)from + answer), again = (float)((double)from + GetTurn(from, to));
+        // Turning there has to end at the same angle. It doesn't after half a turn in one frame, nor always near 0: then the turn
+        // itself is written.
+        if (again == to) {
+            set = true;
+            (isYaw ? yaw : pitch) = to;
+            return;
+        }
     }
-    // The view is written as an angle, and the first question of a frame counts
-    bool& set = isYaw ? yawSet : pitchSet;
-    if (!set && answer != 0.0f) {
-        set = true;
-        (isYaw ? yaw : pitch) = (float)((double)(isYaw ? player->yaw : player->pitch) + answer);
-    }
+    axes.emplace(name, answer);
 }
 
-void tas::recorder::OnKey(Key what, int key, bool repeated)
+void tas::recorder::OnKey(Key what, int key)
 {
-    if (!active || repeated && what != Key::Up)
+    if (!active)
         return;
     if (what == Key::Char)
         events.push_back("char " + std::to_string(key));
@@ -199,9 +226,9 @@ void tas::recorder::Stop()
         return;
     active = false;
     SaveBulk();
-    HLTAS::ErrorDescription result = output.Save(path);
-    if (result.Code == HLTAS::ErrorCode::OK)
-        Log("Saved %s with %u frames", path.c_str(), (unsigned)frames);
-    else
-        Log("Couldn't save %s: %s", path.c_str(), HLTAS::GetErrorMessage(result).c_str());
+    if (!file)
+        return;
+    fclose(file);
+    file = NULL;
+    Log("Saved %s with %u frames", path.c_str(), (unsigned)frames);
 }

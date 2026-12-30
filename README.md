@@ -33,19 +33,29 @@ Menus and movies are 4:3 pictures, so they get black bars on two sides in other 
 
 None of this changes what happens in the game: recorded runs play the same with any settings.
 
+### Speedrunning options
+
+The launcher has the two rules that FDNY's speedrunners play with. Both are off at first, and are kept in `FDNYFirefighter.ini`.
+
+- **Survivors always in the same places**: each mission has its survivors in the places that the runners agreed on, instead of random ones.
+- **Skip the hose missions**: the four missions with the fire engine are left out. A saved career goes on at the same mission with or without them.
+
+A recording keeps the rules it was made with. It plays the same whatever is chosen here.
+
 It needs Windows 10 or later and a graphics card with OpenGL 3.3. Nothing has to be installed.
 
 ### Tool-assisted runs
 
 The modern build records and plays `.fdnytas` files, the format of fdny_tas. The same file gives the same run here and in the original with fdny_tas.
 
-- F11 starts the game again and records everything you do, to `tas/recording.fdnytas`. F11 again saves it.
-- F9 plays `tas/run.fdnytas`. A file dropped on `FDNYFirefighter.exe` is played too.
+- F11 starts the game again and records everything you do. F11 again stops. A red dot and the number of frames are in the upper right corner while it records.
+- F12 opens the menu of recordings. Choose one of yours or another file, and it plays. Export saves one as a zip, with all that another copy of the game needs to play it, Import adds such a zip, and Delete asks first. While it does, the menu is a bar to pause, go one frame ahead, change the speed, restart or stop. The keys for all this can be changed there too.
+- F9 plays `tas/run.fdnytas`, or the last recording if there is no such file. A file dropped on `FDNYFirefighter.exe` is played too.
 - F5 pauses, F6 goes one frame ahead, F7 goes on. F8 is as fast as possible while you hold it. F1, F2 and F3 switch between normal speed and 2, 5 and 10 times as fast.
 
-`fdnytas.ini` changes the keys and files. The state of the game after each frame is in a log beside the recording. Saved games aren't touched: a run has its own.
+Each recording has a folder in `tas/recordings`, named after the time and a random number, such as `20261003_134526_DEADBEEF`. The script, the state of the game after each frame, the saved games it starts with and the settings are in it: all that another copy of the game needs to play it. It is written while you play, so nothing is lost if the game is closed.
 
-fdny_tas can't play how the hose is aimed on the levels with the fire engine, so a recording of those only works here.
+`fdnytas.ini` has more settings. Your saved games aren't touched: a run has its own.
 
 ### What differs from the original
 
@@ -67,8 +77,8 @@ The modern build plays as the original does: the replay below gives the same res
 |---|---|---|---|
 | D3DDrv.dll | 99.1% | 96.1% | 172 of 179 |
 | Genesis.dll | 99.8% | 98.5% | 1,423 of 1,444 |
-| FDNYFirefighter.exe | 91.2% | 86.1% | 2,790 of 3,242 |
-| **All three** | 93.9% | 90.1% | 4,385 of 4,865 |
+| FDNYFirefighter.exe | 91.4% | 86.2% | 2,796 of 3,242 |
+| **All three** | 94.1% | 90.3% | 4,391 of 4,865 |
 <!-- /match -->
 
 Total match is how much of the original's code ours is the same as, by size. A function that isn't exact counts for the part of its instructions that is the same, and one without source here counts as nothing. The compiler's library isn't counted. The figure for each function is in `tests/`.

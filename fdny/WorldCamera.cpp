@@ -82,7 +82,7 @@ void WorldCamera::UpdateShake()
             float done = (gameClock.time - shakeStart) / (shakeDuration * 1000.0f);
             float strength = shakeStrength;
             if (done < 0.25)
-                strength = 4.0f * done * strength;
+                strength = (4.0 * done) * strength;
             if (done > 0.5)
                 strength *= 1.0 - (done - 0.5) * 2.0;
             shakeTo.X = RandomInRange(-strength, strength);

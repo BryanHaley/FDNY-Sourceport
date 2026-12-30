@@ -1,6 +1,7 @@
 #include "FileTools.h"
 #include "Session.h"
 #ifdef FDNY_MODERN
+#include "../modern/missions.h"
 #include "../modern/tas/tas.h"
 #endif
 
@@ -178,7 +179,11 @@ void TPlayerInfo::WriteBlock(RichBinaryNodeWriter& writer)
 {
     RichBinaryVerifier verifier(SOURCE_FILE, 240);
     writer.Write(name, "Name");
+#ifdef FDNY_MODERN
+    writer.Write(missions::ToSaved(lastFinished), "LevelIndex");
+#else
     writer.Write(lastFinished, "LevelIndex");
+#endif
     writer.Write((char)difficulty, "DifficultyLevel");
     for (int i = 0; i < scores.Count(); i++)
         writer.Write(*scores[i], "Score");
@@ -277,6 +282,9 @@ void TPlayerInfo::ReadBlock(RichBinaryNodeReader& reader)
         READ_VALUE(reader, "Score", *NewScore())
     END_READ(reader, 232)
     verifier.Check();
+#ifdef FDNY_MODERN
+    lastFinished = missions::FromSaved(lastFinished);
+#endif
 }
 
 PlayerManager::~PlayerManager()

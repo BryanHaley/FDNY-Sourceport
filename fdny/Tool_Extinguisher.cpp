@@ -166,10 +166,11 @@ void Tool_Extinguisher::PostTick()
     gauge.SetLevel(level);
     if (spraying) {
         // Hard to hold
-        shake += RandomInRange(6.0f, 8.0f) * gameClock.delta;
+        double angle = shake + RandomInRange(6.0f, 8.0f) * gameClock.delta;
+        shake = angle;
         useDirection.Z = 8.0f;
-        double side = cos(shake * 0.5);
-        double up = sin(shake) * 0.5;
+        Exact side = cos(angle * 0.5);
+        Exact up = sin(angle) * 0.5;
         useDirection.X = side;
         useDirection.Y = up - 2.0f;
         shakenPosition.X = side + usePosition.X;

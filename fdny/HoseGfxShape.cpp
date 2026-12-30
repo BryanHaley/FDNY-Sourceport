@@ -149,7 +149,7 @@ void HoseGfx::Init(Xform* owner, int segments, bool aimed)
     int i;
     for (i = 0; i < this->segments; i++) {
         float part = (float)i / (float)(this->segments - 1);
-        times[i] = part * 0.5 + part * part * 0.5;
+        times[i] = (part * part) * 0.5 + (part * 0.5);
     }
     tube.Init(TUBE_WATER);
     for (i = 0; i < 4; i++)

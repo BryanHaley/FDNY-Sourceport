@@ -68,6 +68,7 @@ private:
     void DrawFiles();
     void DrawProgress();
     void DrawOptions();
+    void DrawSpeedrunOptions();
     void FindDiscs();
     void Ask(bool wantsFolder);
     static void SDLCALL OnAnswer(void* launcher, const char* const* files, int filter);
@@ -184,6 +185,15 @@ void Launcher::DrawProgress()
         job.stopping = true;
 }
 
+void Launcher::DrawSpeedrunOptions()
+{
+    ImGui::SeparatorText("Speedrunning options");
+    ImGui::Checkbox("Survivors always in the same places", &settings.speedrun.fixedVictims);
+    ImGui::SetItemTooltip("Otherwise the game picks one of several places for each. These are the places of Rescue%% runs.");
+    ImGui::Checkbox("Skip the hose missions", &settings.speedrun.withoutEngine);
+    ImGui::SetItemTooltip("Leaves out Pier Fire, Construction Site, City Block and Oil Rig -Hose-.");
+}
+
 void Launcher::DrawOptions()
 {
     if (int different = job.Result().different) {
@@ -195,6 +205,8 @@ void Launcher::DrawOptions()
         ImGui::Dummy(ImVec2(0, 6 * scale));
     }
     DrawDisplaySettings(*panel);
+    ImGui::Dummy(ImVec2(0, 2 * scale));
+    DrawSpeedrunOptions();
     ImGui::Dummy(ImVec2(0, 6 * scale));
     if (ImGui::Button("Play", ImVec2(ImGui::GetContentRegionAvail().x, 44 * scale)) || !ImGui::GetIO().NavVisible && ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
         if (settings.Save())
@@ -272,7 +284,7 @@ bool Launcher::Run(const std::string& file)
     FindDiscs();
 
     SDL_Window* window = GetGameWindow();
-    panel = std::make_unique<Panel>(560.0f, 480.0f);
+    panel = std::make_unique<Panel>(560.0f, 600.0f);
     if (!complete && !file.empty()) // an image or folder that was dropped on the program
         Copy(file);
 

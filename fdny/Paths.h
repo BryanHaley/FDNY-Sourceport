@@ -13,13 +13,23 @@ public:
         distance = other.distance;
         return *this;
     }
+#if defined(FDNY_MODERN) && defined(TAS_MATCHING)
+    double DistanceTo(const PathSample& other) const
+    {
+        double dz = (double)position.Z - other.position.Z;
+        double dy = (double)position.Y - other.position.Y;
+        double dx = (double)position.X - other.position.X;
+        return (double)sqrt(dx * dx + dy * dy + dz * dz);
+    }
+#else
     float DistanceTo(const PathSample& other) const
     {
         float dz = position.Z - other.position.Z;
         float dy = position.Y - other.position.Y;
         float dx = position.X - other.position.X;
-        return (float)sqrt(dx * dx + dy * dy + dz * dz);
+        return (float)sqrt((dx * dx + dy * dy) + dz * dz);
     }
+#endif
 
     geVec3d position;
     float distance;

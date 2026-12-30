@@ -2,6 +2,9 @@
 #include "Levels.h"
 #include "TextTools.h"
 #include <fstream.h>
+#ifdef FDNY_MODERN
+#include "../modern/missions.h"
+#endif
 
 #define SOURCE_FILE "main\\LevelManager.cpp"
 
@@ -116,4 +119,7 @@ void LevelManager::Load(String fileName)
             }
         }
     }
+#ifdef FDNY_MODERN
+    missions::Arrange(*this);
+#endif
 }

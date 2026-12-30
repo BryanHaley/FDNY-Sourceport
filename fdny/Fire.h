@@ -129,7 +129,7 @@ struct FireHeat {
 enum { MAX_HEATED = 4, NEAR_DISTANCE = 750 };
 
 // Where a value lies between two others, from 0 to 1
-float GetFraction(float value, float from, float to);
+Exact GetFraction(float value, float from, float to);
 
 // A fire. It can grow, spread, follow a path and be put out.
 class FireRescueEnt : public Entity, public ScriptActor {
