@@ -116,6 +116,9 @@ To play the plain build with fdny_tas, run `cmake --build --preset package-tas`.
 
 The name F.D.N.Y. Firefighter: American Hero and its game assets (not shared here) are credited to its respective owners.
 
-Our rebuilt code is licensed under MIT. Various third party libraries have other licenses that can be found under `external/`.
+Our rebuilt code is licensed under MIT. Various third party libraries have other licenses that can be found under `external/`. The engine is Genesis3D by WildTangent and others. SDL by Sam Lantinga and others gives it a window, mouse and keyboard.
+OpenAL Soft by Chris Robinson plays the sound (OpenAL32.dll; its source is at https://github.com/kcat/openal-soft), and
+dr_mp3 by David Reid decodes the music. TheoraPlay by Ryan C. Gordon plays the movies, with Xiph.Org's Ogg, Vorbis and
+Theora. hltas by Ivan Molodetskikh reads recorded runs. The launcher uses Dear ImGui by Omar Cornut.
 
 Special thanks to Richard Franks who did a lot of the initial RE work on FDNY which helped kickstart this project.
